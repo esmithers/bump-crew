@@ -1,0 +1,905 @@
+'use strict';
+{
+const DAY = 864e5, $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, m-1, d); };
+const now = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt = (d, o={month:'short',day:'numeric'}) => d.toLocaleDateString(undefined, o);
+
+// ---------- Content ----------
+// week: [fruit, length cm, weight g, development]
+const W={4:['poppy seed',.1,0,'Implantation is done, and the tiny embryo is forming the layers that become every organ.'],5:['sesame seed',.2,0,'The heart tube forms and starts to beat.'],6:['lentil',.6,0,'Nose, mouth and ears are starting to take shape. A heartbeat may show on an early ultrasound.'],7:['blueberry',1.3,0,'Arm and leg buds sprout, and the brain is growing fast.'],8:['raspberry',1.6,1,'Fingers and toes are forming. Baby makes small movements nobody can feel yet.'],9:['cherry',2.3,2,'The embryonic tail is gone and tiny muscles are developing.'],10:['kumquat',3.1,4,'Officially a fetus now. The major organs are formed and starting to work.'],11:['fig',4.1,7,'Hands can open and close, and tooth buds are forming.'],12:['lime',5.4,14,'Reflexes are switching on: fingers curl, toes flex.'],13:['lemon',7.4,23,'Fingerprints are forming. Last week of the first trimester.'],14:['nectarine',8.7,43,'Baby can squint, frown and grimace.'],15:['apple',10.1,70,'Bones are hardening, and baby can sense light through closed eyelids.'],16:['avocado',11.6,100,'Facial muscles are working, so little expressions are possible.'],17:['pear',13,140,'Fat stores begin to build, and cartilage keeps turning into bone.'],18:['bell pepper',14.2,190,'The ears are in position and baby may start to hear sounds.'],19:['mango',15.3,240,'A protective coating called vernix forms on the skin.'],20:['banana',25.6,300,'Halfway there! Baby is swallowing and practicing for life outside. (Length is now measured head to heel.)'],21:['carrot',26.7,360,'Flutters are turning into kicks she can clearly feel.'],22:['spaghetti squash',27.8,430,'Lips and eyebrows are more defined and the grip is getting stronger.'],23:['grapefruit',28.9,500,'Baby can hear voices more clearly. Good week to start talking to the bump.'],24:['ear of corn',30,600,'The lungs are growing the branches and cells they will need to breathe.'],25:['cauliflower',34.6,660,'Baby is filling out and may respond to familiar voices.'],26:['head of lettuce',35.6,760,'The eyes are beginning to open.'],27:['rutabaga',36.6,875,'Brain activity is ramping up, with more regular sleep and wake cycles.'],28:['eggplant',37.6,1005,'Third trimester! Baby can blink and has eyelashes.'],29:['butternut squash',38.6,1150,'Muscles and lungs keep maturing, and kicks get stronger.'],30:['cabbage',39.9,1320,'Weight gain speeds up from here.'],31:['coconut',41.1,1500,'Baby can turn their head side to side.'],32:['jicama',42.4,1700,'Fingernails and toenails are in, and practice breathing continues.'],33:['pineapple',43.7,1920,'Bones are hardening, though the skull stays soft for birth.'],34:['cantaloupe',45,2150,'The nervous system and lungs are maturing.'],35:['honeydew',46.2,2380,'Most growth now is weight, and it is getting crowded in there.'],36:['romaine head',47.4,2620,'Baby may drop lower into the pelvis to get ready.'],37:['bunch of chard',48.6,2860,'Early term. Baby is practicing breathing, sucking and gripping.'],38:['leek',49.8,3080,'The organs are ready for the outside world; fat keeps building.'],39:['mini watermelon',50.7,3290,'Full term. Baby could arrive any day.'],40:['small pumpkin',51.2,3460,'Due date! Only a small share of babies arrive exactly on it.']};
+// Other things the same size, weeks 4 to 40 (rough, for fun). From week 20 every item matches the baby's length.
+const ANIMAL=['flea','ant','ladybug','honeybee','bumblebee','cricket','hermit crab','goldfish','hummingbird','house mouse','dwarf hamster','baby chick','gerbil','chipmunk','sparrow','hedgehog','guinea pig','chinchilla','pigeon','gray squirrel (minus the tail)','dwarf rabbit','kitten','barn owl','Chihuahua','ferret','crow','rabbit','pug','armadillo','house cat (minus the tail)','raccoon (minus the tail)','rockhopper penguin','French bulldog','snowy owl','mallard duck','beagle puppy','red fox (minus the tail)'];
+const HOUSE=['grain of salt','pinhead','pencil eraser','shirt button','dime','quarter','paper clip','AA battery',"Rubik's cube",'sticky note','deck of cards','coffee mug','computer mouse','soda can','smartphone','dollar bill','dinner plate','sheet of printer paper','flip-flop','12-inch ruler','kitchen spatula','shoebox','14-inch pizza box','15-inch laptop','big cutting board','throw pillow','rolling pin','doormat','backpack','baking sheet','computer keyboard','tote bag','laptop bag','bed pillow (short side)','laundry basket','acoustic guitar body','carry-on suitcase'];
+const SPORTS=['grain of sand from a bunker','dimple on a golf ball','hole in a pickleball','soft golf spike','soccer cleat stud','golf ball marker','ping-pong ball','golf ball','pool ball','baseball','golf pencil','softball','bocce ball','sleeve of golf balls','golf rangefinder','youth soccer shin guard','golf glove','driver headcover','football','rugby ball','baseball glove','football helmet','golf shoe box','bowling pin','pickleball paddle','golf cart steering wheel','baseball base','flag on a golf flagstick','row of 10 golf balls','home plate','dartboard','basketball hoop rim','row of 11 golf balls','junior tennis racket','cricket bat blade','row of 12 golf balls','toddler-size golf putter'];
+const an = t => (/^[aeiou]/i.test(t) && !/^(one|uni|eu)/i.test(t) ? 'an ' : 'a ') + t;
+
+// phase: [from week, to week, title, how she may feel, ideas for family & friends, ideas for her partner]
+const P=[[0,3,'Very early days','The pregnancy is just getting started.',
+  ['Celebrate quietly with her.','Let her decide who gets told and when.','Ask how she is feeling, not when she is due.'],
+  ['Tell her, out loud, that you are in this together.','Read up on early pregnancy so she is not the only one researching.','Clear your calendar for the first appointment.']],
+[4,8,'Early and quiet','Exhausted, maybe queasy, and possibly keeping it secret.',
+  ['Keep the news to yourself until they share it.','Drop off crackers, ginger chews or her favorite bland snack.','Offer plans that are easy to cancel; she may be wiped out.','Skip the questions about drinking or "you look tired."'],
+  ['Take over cooking and the trash; smells can be brutal now.','Keep crackers and water on her nightstand for queasy mornings.','Make the calls to schedule the first prenatal appointment.','Cover for her if people ask why she is skipping drinks.','Take the evening chores so she can go to bed early, guilt-free.']],
+[9,13,'Getting through the first trimester','Nausea and fatigue often peak; first prenatal visits and screening.',
+  ['Ask how she is feeling before asking about plans.','Send a "thinking of you" text with no reply needed.','Offer to run one specific errand this week.','Let them choose when and how to announce.'],
+  ['Go to the appointments with her, in person.','Learn what the screening tests are so you can talk them through together.','Keep her prenatal vitamins and prescriptions stocked.','Plan the announcement together, on her timeline.','Ask "what would make today easier?" and then do it.']],
+[14,17,'Second-trimester energy','Many people feel better now, and the bump starts to show.',
+  ['Celebrate the news once it is public.','Invite her to something fun while her energy is up.','Offer hand-me-downs or a maternity clothes run.','Ask if they want help starting a registry.'],
+  ['Plan a babymoon or a weekend away while she feels good.','Do the research on big registry items like the stroller and car seat.','Look up your parental leave policy and get the paperwork started.','Take bump photos every week or two.','Start talking about names, with no pressure.']],
+[18,22,'Anatomy scan season','The mid-pregnancy ultrasound usually happens around weeks 18 to 22.',
+  ['Ask whether they are finding out the sex, and keep it quiet until they say.','Offer to help plan a reveal only if they want one.','Ask what kind of shower, if any, they would like.','Offer to help with nursery painting or setup.'],
+  ['Take the anatomy scan day off and be in the room.','Start the nursery: clear the room, measure it, pick paint.','Shortlist pediatricians together.','Ask how she wants to handle visitors after the birth.','Start reading or talking to the bump at night.']],
+[23,27,'Bump and kicks','Back aches, stretching pains, and kicks you can feel from the outside.',
+  ['Ask before touching the bump.','Bring a meal or treat without being asked.','Offer a ride or company for an appointment.','Talk to the baby next time you visit; they can hear you.'],
+  ['Make foot or back rubs a nightly thing.','Get her a pregnancy pillow and give up some bed space.','Drive her to the glucose test and bring a snack for after.','Keep a hand on the bump in the evenings when baby is active.','Take over anything that needs bending, lifting or a ladder.']],
+[28,32,'Third trimester begins','Tired again, heartburn, and harder to sleep.',
+  ['Family: start planning the shower.','Ask her provider which vaccines they recommend for people who will be around the baby.','Offer to help with older kids or pets for an afternoon.','Send a care package: comfy socks, snacks, a good book.'],
+  ['Sign up for a childbirth or newborn-care class and go together.','Learn the signs that mean she should call her provider.','Tour the hospital or birth center with her.','Keep antacids and cold water stocked for heartburn nights.','Ask her provider which vaccines they recommend for you.']],
+[33,36,'Nesting','Getting uncomfortable, with a big urge to get ready.',
+  ['Set up a meal train for after the birth.','Stock their freezer with an easy meal.','Ask what they need help with before the baby comes.','Agree on how and when you will visit after the birth.'],
+  ['Install the car seat and get it inspected.','Pack your own hospital bag: chargers, snacks, a change of clothes.','Do a practice drive to the hospital, parking included.','Finish the nursery and build the furniture.','Line up work coverage so you can leave the moment she calls.']],
+[37,45,'Any day now','Big, tired and impatient. Nobody wants "any news yet?" texts.',
+  ['Do not text "any news?" They will tell you.','Be on call for pets, older kids or a house check.','Send encouragement with no reply needed.','Plan visits after the birth on their terms.'],
+  ['Keep your phone on loud and the gas tank above half.','Learn how to time contractions and keep her provider number handy.','Be the gatekeeper: handle family texts so she does not have to.','Plan the first two weeks home: meals, visitors, night feeds.','Tell her she is doing amazing. Then tell her again.']]];
+const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester screening window (about 10 to 13 weeks)'],[14,'Second trimester begins'],[20,'Anatomy scan (about 18 to 22 weeks)'],[24,'Glucose screening (about 24 to 28 weeks)'],[28,'Third trimester begins'],[32,'Hospital bag and car seat ready'],[36,'Group B strep test (about 36 to 37 weeks)'],[37,'Early term'],[39,'Full term'],[40,'Due date']];
+const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
+
+// ---------- State ----------
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
+const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
+const isAdmin = () => role === 'admin';
+const myRel = () => (members.find(m => m.email === me) || {}).relation || 'crew';
+const REL = {partner:'Dad', mom:'Mom', crew:'Family & friends'};
+const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} } };
+
+const gest = due => { const lmp = pd(due).getTime() - 280*DAY, days = Math.round((now()-lmp)/DAY); return {lmp, days, w: Math.floor(days/7), d: ((days%7)+7)%7, left: Math.round((pd(due)-now())/DAY)}; };
+const inch = cm => { const i = cm/2.54; return (i < 1 ? i.toFixed(2) : i.toFixed(1)) + ' in'; };
+const lbs = g => { if (!g) return 'under 1 oz'; const oz = g/28.35; if (oz < 16) return (oz < 2 ? oz.toFixed(1) : Math.round(oz)) + ' oz'; const l = Math.floor(oz/16); return l + ' lb ' + Math.round(oz - l*16) + ' oz'; };
+const phase = w => P.find(p => w >= p[0] && w <= p[1]) || P[P.length-1];
+const show = id => ['#unconfigured','#gate','#denied','#app'].forEach(s => $(s).hidden = s !== id);
+let flashT = null;
+const flash = m => { $('#status').textContent = m; clearTimeout(flashT); flashT = setTimeout(renderStatus, 4000); };
+
+// ---------- Rendering ----------
+function drawRing(w){
+  const cx=160, cy=160, r=138, seg=40, gap=1.6, rad=a=>a*Math.PI/180; let h='';
+  for (let i=0;i<seg;i++){
+    const a0=(i/seg)*360-90+gap/2, a1=((i+1)/seg)*360-90-gap/2;
+    const x0=cx+r*Math.cos(rad(a0)), y0=cy+r*Math.sin(rad(a0)), x1=cx+r*Math.cos(rad(a1)), y1=cy+r*Math.sin(rad(a1));
+    const on=i<w, cur=i===w;
+    h+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke-linecap="round" stroke-width="${cur?26:20}" stroke="${cur?'var(--sun)':on?'var(--rose)':'var(--lilac)'}"/>`;
+  }
+  $('#ringsvg').innerHTML = h;
+}
+
+// Measuring tape: the baby's length to scale on a 0 to 21 inch tape.
+let tapeIn = 0, tapeNote = '';
+function drawTape(){
+  const svg = $('#tapesvg'), W = svg.clientWidth; if (!W) return;
+  const max = 21, x0 = 2, sc = (W - 4) / max, step = W < 360 ? 6 : 3, len = Math.max(tapeIn * sc, 3);
+  let h = `<rect x="${x0}" y="34" width="${W-4}" height="30" rx="5" fill="var(--sun)"/>`;
+  for (let i = 0; i <= max * 4; i++) { const x = x0 + i/4*sc, big = i % 4 === 0; h += `<line x1="${x.toFixed(1)}" y1="34" x2="${x.toFixed(1)}" y2="${big ? 46 : 40}" stroke="#262a26" stroke-opacity="${big ? .7 : .35}" stroke-width="1"/>`;
+    if (big && i/4 % step === 0 && i > 0 && i/4 < max && Math.abs(x - (x0 + len)) > 14) h += `<text x="${x.toFixed(1)}" y="59" font-size="11" font-weight="700" text-anchor="middle" fill="#262a26">${i/4}</text>`; }
+  h += `<rect x="${x0}" y="10" width="${len.toFixed(1)}" height="14" rx="7" fill="var(--rose)"/><line x1="${(x0+len).toFixed(1)}" y1="6" x2="${(x0+len).toFixed(1)}" y2="64" stroke="var(--rose)" stroke-width="2"/>`;
+  const lab = esc(inch(tapeIn*2.54) + ', ' + tapeNote), right = x0 + len + 8, fits = right + lab.length * 6.2 < W;
+  h += `<text x="${(fits ? right : x0 + len - 8).toFixed(1)}" y="21" font-size="12" font-weight="700" text-anchor="${fits ? 'start' : 'end'}" fill="${fits ? 'var(--ink)' : 'var(--card)'}">${lab}</text>`;
+  svg.innerHTML = h;
+}
+const tapeRO = new ResizeObserver(drawTape); tapeRO.observe($('#tapesvg'));
+
+function renderStatus(){
+  if (!S) { $('#status').textContent = 'Not set up yet'; return; }
+  if (S.born) { $('#status').textContent = 'Born ' + fmt(pd(S.born), {month:'long', day:'numeric'}); return; }
+  const g = gest(S.due);
+  $('#status').textContent = g.left > 0 ? g.left + ' days to go' : g.left === 0 ? 'Due today!' : Math.abs(g.left) + ' days past due';
+}
+
+function render(){
+  const has = !!(S && S.due);
+  $('#setup').hidden = has || !isAdmin();
+  $('#waiting').hidden = has || isAdmin();
+  ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
+  $('#badges').hidden = !has; $('#greet').hidden = !has;
+  renderCouple(); renderLists(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); } if (curTab() === 'photos') renderTimeline();
+  $('#detailsBox').hidden = !(has && isAdmin());
+  $('#inviteForm').hidden = !isAdmin();
+  $('#meEmail').textContent = me;
+  renderCrew(); renderStatus();
+  if (!has) return;
+  const g = gest(S.due), nick = S.nick || 'Baby', mom = S.mom || '';
+  document.title = mom ? (S.partner ? mom + ' & ' + S.partner : mom) + ' · Bump Crew' : 'Bump Crew';
+  $('#title').innerHTML = mom ? esc(mom) + (S.partner ? ' <span class="amp">&amp;</span> ' + esc(S.partner) : '') : `${esc(nick)}'s countdown`;
+  const plus = S.nick ? S.nick : 'one more';
+  $('#tagline').textContent = S.born ? 'And ' + (S.baby_name || S.nick || 'baby') + ', born ' + fmt(pd(S.born), {month:'long', day:'numeric', year:'numeric'}) + '.' : '+ ' + plus + ', due ' + fmt(pd(S.due), {weekday:'long', month:'long', day:'numeric', year:'numeric'}) + '.';
+  $('#p-notify-parents').textContent = 'Just ' + (mom && S.partner ? mom + ' & ' + S.partner : 'the parents');
+  if (S.born) { $('#wk').textContent = 'Hello!'; $('#left').textContent = nick + ' is here'; drawRing(40); }
+  else { const w = Math.max(0, g.w); $('#wk').innerHTML = `${w}<small>w ${g.d}d</small>`; $('#left').textContent = g.left >= 0 ? g.left + ' days to go' : 'Any minute now'; drawRing(Math.min(w, 40)); }
+  const tw = Math.min(Math.max(g.w, 0), 40), fills = [Math.min(tw,13)/13, Math.min(Math.max(tw-13,0),14)/14, Math.min(Math.max(tw-27,0),13)/13];
+  document.querySelectorAll('#tri i').forEach((el, i) => el.style.width = (fills[i]*100) + '%');
+  const sw = Math.min(Math.max(tw, 4), 40);
+  renderNumbers(g);
+  if (viewWk === null) viewWk = sw;
+  if (statWk === null) statWk = sw;
+  renderStat(g);
+  renderWeek(g); renderMiles(g); renderFeed(); renderGuesses(); renderFun(g);
+}
+
+// ---------- Stats ----------
+let statWk = null;
+function renderNumbers(g){
+  const days = Math.max(0, g.days), pct = Math.min(100, Math.round(days / 280 * 100)), w = Math.max(0, g.w);
+  const tri = w < 14 ? '1st' : w < 28 ? '2nd' : '3rd', wl = Math.max(0, 40 - w - (g.d ? 1 : 0));
+  const tiles = S.born ? [['Born', fmt(pd(S.born), {month:'short', day:'numeric'}), fmt(pd(S.born), {year:'numeric'})], ['Due date was', fmt(pd(S.due), {month:'short', day:'numeric'}), '']]
+    : [['Weeks along', `${w}w ${g.d}d`, `${days} days`], ['Days to go', g.left >= 0 ? String(g.left) : '0', g.left >= 0 ? `about ${wl} weeks` : Math.abs(g.left) + ' days past due'], ['Of the way there', pct + '%', 'out of 40 weeks'], ['Trimester', tri, w < 14 ? 'until week 14' : w < 28 ? 'until week 28' : 'home stretch'], ['Due date', fmt(pd(S.due), {month:'short', day:'numeric'}), fmt(pd(S.due), {weekday:'long'})], ['Due month', fmt(pd(S.due), {month:'long'}), fmt(pd(S.due), {year:'numeric'})]];
+  $('#numgrid').innerHTML = tiles.map(([l, v, sm]) => `<div class="stat"><span class="note">${esc(l)}</span><b>${esc(v)}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</div>`).join('');
+}
+function renderStat(g){
+  const nick = S.nick || 'Baby', cur = Math.min(Math.max(g.w, 4), 40), w = statWk, f = W[w], isNow = w === cur;
+  $('#sKick').textContent = isNow ? 'This week' : (w < cur ? 'Looking back' : 'Looking ahead');
+  $('#sTitle').textContent = 'Week ' + w;
+  $('#sLabel').textContent = 'Week ' + w;
+  $('#sizeLead').textContent = (isNow && g.w < 4) ? 'Soon ' + nick + ' will be the size of' : (isNow ? nick + ' is ' : 'At week ' + w + ', ' + nick + ' is ') + (w >= 20 ? 'about as long as' : 'about the size of');
+  $('#fruit').textContent = an(f[0]);
+  $('#altA').textContent = an(ANIMAL[w-4]); $('#altH').textContent = an(HOUSE[w-4]); $('#altS').textContent = an(SPORTS[w-4]);
+  $('#len').textContent = inch(f[1]); $('#wt').textContent = lbs(f[2]);
+  tapeIn = f[1] / 2.54; tapeNote = w >= 20 ? 'head to heel' : 'head to bottom'; drawTape();
+  $('#devNote').textContent = f[3];
+  const DV = (window.BUMP_DEV || {}).weeks || {}, d = DV[w] || [[], []];
+  $('#devTags').innerHTML = d[0].map(t => `<span>${esc(t)}</span>`).join('');
+  $('#devList').innerHTML = d[1].map(t => `<li>${esc(t)}</li>`).join('');
+  renderSystems(w, isNow);
+  $('#sToday').hidden = isNow; $('#sPrev').disabled = w <= 4; $('#sNext').disabled = w >= 40;
+}
+function renderSystems(w, isNow){
+  const sys = (window.BUMP_DEV || {}).systems || [], open = new Set([...document.querySelectorAll('#systems details[open]')].map(d => d.dataset.k));
+  $('#sysSub').textContent = (isNow ? "Where things stand this week" : 'Where things stand at week ' + w) + '. Tap a system to see its milestones.';
+  $('#systems').innerHTML = sys.map(([name, ms]) => {
+    const done = ms.filter(m => m[0] <= w).length, nx = ms.find(m => m[0] > w);
+    const dots = ms.map(m => `<u class="${m[0] <= w ? 'on' : ''}" style="left:${(m[0] / 40 * 100).toFixed(1)}%" title="Week ${m[0]}"></u>`).join('');
+    return `<details data-k="${esc(name)}"${open.has(name) ? ' open' : ''}><summary><b>${esc(name)}</b><span class="strack" aria-hidden="true"><i style="width:${(Math.min(w,40) / 40 * 100).toFixed(1)}%"></i>${dots}</span><span class="cnt">${done} of ${ms.length}</span>${nx ? `<span class="next">Next: ${esc(nx[1])} (week ${nx[0]})</span>` : '<span class="next">All milestones reached</span>'}</summary>
+      <ul>${ms.map(m => `<li class="${m[0] <= w ? 'done' : 'todo'}"><span>Week ${m[0]}</span>${esc(m[1])}</li>`).join('')}</ul></details>`;
+  }).join('');
+}
+$('#sPrev').addEventListener('click', () => { statWk = Math.max(4, statWk - 1); renderStat(gest(S.due)); });
+$('#sNext').addEventListener('click', () => { statWk = Math.min(40, statWk + 1); renderStat(gest(S.due)); });
+$('#sToday').addEventListener('click', () => { statWk = null; render(); });
+
+function renderWeek(g){
+  const w = viewWk, f = W[w], p = phase(w), isNow = w === Math.min(Math.max(g.w, 4), 40);
+  $('#wkLabel').textContent = 'Week ' + w;
+  $('#phaseTitle').textContent = (isNow ? 'This week: ' : 'Week ' + w + ': ') + p[2];
+  $('#phaseFeel').textContent = 'How she may be feeling: ' + p[3];
+  renderSupport(w, p, isNow); renderNumber(w, g); renderPhoto(w, isNow); renderPets(w);
+  $('#todayBtn').hidden = isNow; $('#prev').disabled = w <= 4; $('#next').disabled = w >= 40;
+}
+
+function renderSupport(w, p, isNow){
+  const momName = (S && S.mom) || 'mom', dadName = (S && S.partner) || 'Dad', rel = myRel();
+  if (!supFor) supFor = rel === 'partner' ? 'partner' : 'crew';
+  const mine = (rel === 'partner') === (supFor === 'partner') && rel !== 'mom';
+  $('#tabPartner').textContent = rel === 'partner' ? 'For you' : 'For ' + dadName;
+  $('#tabCrew').textContent = rel === 'partner' ? 'For family & friends' : rel === 'mom' ? 'For family & friends' : 'For you';
+  ['#tabPartner','#tabCrew'].forEach(t => $(t).setAttribute('aria-selected', String($(t).dataset.for === supFor)));
+  const when = isNow ? 'this week' : 'in week ' + w;
+  $('#supTitle').textContent = rel === 'mom' ? 'Ideas your crew has ' + when
+    : mine ? 'How can I support ' + momName + ' ' + when + '?'
+    : (supFor === 'partner' ? 'How ' + dadName + ' can support ' + momName : 'How family and friends can help') + ' ' + when;
+  // Standing jobs show every week, before that week's ideas.
+  const catNames = petList().filter(x => x.kind === 'cat').map(x => x.name);
+  const STANDING = { partner: [(catNames.length ? 'Scoop ' + joinNames(catNames) + "'s litter." : 'Scoop the cat litter.') + ' It is your job for the whole pregnancy, since she should skip it.'], crew: [] };
+  const items = [...(STANDING[supFor] || []), ...(supFor === 'partner' ? p[5] : p[4])];
+  $('#help').innerHTML = items.map((t, i) => { const k = `bc:${me}:${supFor}:${w}:${i}`; return `<li><label><input type="checkbox" data-k="${esc(k)}"${store.get(k) ? ' checked' : ''}><span>${esc(t)}</span></label></li>`; }).join('');
+  $('#supNote').hidden = !mine;
+  $('#help').querySelectorAll('input').forEach(c => c.disabled = !mine);
+}
+
+// ---------- Fun ----------
+const FUN = window.BUMP_FUN || {songs:{}, books:{}, dadJokes:[''], momNotes:[''], badges:[]};
+const spotify = x => 'https://open.spotify.com/search/' + encodeURIComponent(x.t + ' ' + x.a);
+const whoTag = x => x.who === 'auntie' ? `<span class="tag crew">${esc(FUN.auntieLabel || "Auntie's pick")}</span>` : x.who === 'mom' ? `<span class="tag">${esc(((S && S.mom) || 'Mom') + "'s pick")}</span>` : x.who === 'dad' ? `<span class="tag">${esc(((S && S.partner) || 'Dad') + "'s pick")}</span>` : '';
+const pickHTML = (x, kind) => `<div class="pick"><b>${esc(x.t)}${whoTag(x)}</b><span class="by">${kind === 'book' ? 'by ' : ''}${esc(x.a)}</span>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}${kind === 'song' ? `<a href="${spotify(x)}" target="_blank" rel="noopener">Play on Spotify ›</a>` : ''}</div>`;
+const curWeek = g => Math.max(0, g.w);
+
+// ---------- Fur siblings ----------
+const petList = () => (S && Array.isArray(S.pets) ? S.pets : []).filter(p => p && p.name).slice(0, 8);
+const parsePets = str => String(str || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 8).map(x => {
+  const m = x.match(/^(.*?)\s*\((dog|cat|pup|puppy|kitten|kitty)\)\s*$/i), kind = m ? (/^(dog|pup|puppy)$/i.test(m[2]) ? 'dog' : 'cat') : 'pet';
+  return { name: (m ? m[1] : x).slice(0, 30), kind };
+});
+const petsText = arr => (arr || []).map(p => p.name + (p.kind === 'pet' ? '' : ' (' + p.kind + ')')).join(', ');
+const joinNames = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
+function petSVG(kind){
+  if (kind === 'dog') return '<svg viewBox="0 0 40 40"><g fill="currentColor"><ellipse cx="23" cy="29" rx="11" ry="9.5"/><rect x="11.5" y="24" width="6" height="16" rx="2.5"/><rect x="25" y="33" width="9" height="7" rx="3"/><circle cx="14" cy="15" r="7"/><ellipse cx="7" cy="18.5" rx="5.2" ry="3.6"/><ellipse cx="18.5" cy="15.5" rx="3" ry="6.2" transform="rotate(-12 18.5 15.5)"/></g><path d="M33 31 C37 29 38 25 37.5 21" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  if (kind === 'cat') return '<svg viewBox="0 0 40 40"><g fill="currentColor"><ellipse cx="18" cy="30" rx="10" ry="10"/><rect x="21" y="27" width="5.5" height="13" rx="2.5"/><circle cx="25.5" cy="15.5" r="6.5"/><path d="M20 12.5 21.8 4.5 25.5 9.8Z"/><path d="M26.5 9.6 31 3.8 31.6 12Z"/></g><path d="M9.5 37 C3 36 1.5 30 4.5 25.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 40 40"><g fill="currentColor"><circle cx="20" cy="26" r="8"/><circle cx="11" cy="15" r="3.6"/><circle cx="17" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="15" r="3.6"/></g></svg>';
+}
+function renderPets(w){
+  const pets = petList(), card = $('#petCard');
+  card.hidden = !pets.length; if (!pets.length) return;
+  const dogs = pets.filter(p => p.kind === 'dog').map(p => p.name), cats = pets.filter(p => p.kind === 'cat').map(p => p.name), all = pets.map(p => p.name);
+  $('#petTitle').textContent = joinNames(all) + ' this week';
+  $('#petIcons').innerHTML = pets.map(p => petSVG(p.kind)).join('');
+  const fill = t => t.replace('{dog}', dogs[0] || '').replace('{cat2}', cats[1] || '').replace('{cats}', joinNames(cats)).replace('{cat}', cats[0] || '').replace('{pets}', joinNames(all));
+  const ok = (FUN.petLines || []).filter(t => (!/{dog}/.test(t) || dogs.length) && (!/{cat2}/.test(t) || cats.length > 1) && (!/{cats}/.test(t) || cats.length > 1) && (!/{cat}/.test(t) || cats.length) && (!/{pets}/.test(t) || all.length > 1));
+  $('#petFun').textContent = ok.length ? fill(ok[w % ok.length]) : joinNames(all) + ' are getting ready too.';
+  const tip = (FUN.petPrep || []).find(r => w >= r[0] && w <= r[1]);
+  $('#petTip').textContent = tip ? tip[2] : '';
+}
+
+function renderNumber(w, g){
+  const real = curWeek(g), n = (w === Math.min(Math.max(real,4),40) && real > 40) ? Math.min(real, 42) : w;
+  const song = FUN.songs[n], book = FUN.books[n];
+  $('#numBig').textContent = n;
+  $('#numTitle').textContent = 'Week ' + n + ' in songs' + (book ? ' and books' : '');
+  renderPicks(n);
+  renderChi(n);
+  $('#numBody').innerHTML = (song ? pickHTML(song, 'song') + (song.bonus ? pickHTML(song.bonus, 'song') : '') : '<p class="note">No song for this week yet.</p>') + (book ? pickHTML(book, 'book') : '');
+}
+
+const TEAMC = {Bears:'#c83803', Bulls:'#ce1141', Blackhawks:'#cf0a2c', Cubs:'#0e3386'};
+function renderChi(n){
+  const list = (window.BUMP_CHI || {})[n] || [];
+  $('#chiNum').textContent = '#' + n;
+  $('#chiTitle').textContent = list.length ? 'Who made #' + n + ' famous' : 'Nobody owns #' + n + ' yet';
+  $('#chiList').innerHTML = list.length ? list.map(([team, who, stat]) => `<li><span class="team"><i style="background:${TEAMC[team] || '#888'}"></i>${esc(team)}</span><b>${esc(who)}</b><p>${esc(stat)}</p></li>`).join('')
+    : '<li><p>No Bears, Bulls, Blackhawks or Cubs legend made this number famous. Maybe this baby will.</p></li>';
+}
+function renderPicks(n){
+  const mine = picks.filter(p => p.week === n);
+  $('#pickSum').textContent = (mine.length ? 'Know another song with ' : 'Know a song with ') + n + ' in the title? Add it';
+  $('#pickForm').dataset.week = n;
+  $('#picks').innerHTML = mine.length ? `<p class="note" style="margin:6px 0 8px;font-weight:700">Crew picks for ${n}</p>` + mine.map(p => `<div class="pick"><b>${esc(p.title)}<span class="tag crew">${esc(who(p.email) === 'You' ? 'Your pick' : who(p.email) + "'s pick")}</span></b><span class="by">${esc(p.artist)}</span><a href="${spotify({t:p.title, a:p.artist})}" target="_blank" rel="noopener">Play on Spotify ›</a>${(p.email === me || isAdmin()) ? ` <button class="link rmpick" data-id="${esc(p.id)}">Remove</button>` : ''}</div>`).join('') : '';
+}
+
+function greeting(g){
+  const rel = myRel(), mine = members.find(m => m.email === me) || {}, name = mine.display_name || '';
+  const h = new Date().getHours(), hi = h < 12 ? 'Morning' : h < 17 ? 'Hey' : 'Evening', wk = curWeek(g);
+  if (S && S.born) return `${hi}${name ? ', <b>' + esc(name) + '</b>' : ''}! ${esc((S.nick || 'Baby') + ' is here.')}`;
+  const pick = arr => arr[wk % arr.length];
+  if (rel === 'partner') return `${hi}, <b>${esc(name || 'Dad')}</b>. ${esc(pick(FUN.dadJokes))}`;
+  if (rel === 'mom') { const n = notes.filter(x => x.week === wk).length; return `${hi}, <b>${esc(name || 'Mama')}</b>. ${n ? esc(n === 1 ? 'There\'s a note for you this week.' : 'There are ' + n + ' notes for you this week.') + ' <a href="#crewSec" class="jump">Read it</a>' : esc(pick(FUN.momNotes))}`; }
+  const f = W[Math.min(Math.max(wk,4),40)];
+  return `${hi}${name ? ', <b>' + esc(name) + '</b>' : ''}! ${esc((S.nick || 'Baby') + ' is the size of ' + an(f[0]) + ' this week.')}`;
+}
+
+function renderBadges(g){
+  const wk = curWeek(g), got = FUN.badges.filter(b => wk >= b[0]), next = FUN.badges.find(b => wk < b[0]);
+  $('#badges').innerHTML = got.map(b => `<span class="badge" title="Week ${b[0]}">${esc(b[1])}</span>`).join('') + (next ? `<span class="badge next">Next: ${esc(next[1])} at week ${next[0]}</span>` : '');
+  const hit = got.length && got[got.length-1][0] === wk ? got[got.length-1] : null;
+  if (hit && !(S && S.born)) { const k = `bc:party:${me}:${hit[0]}`; if (!store.get(k)) { store.set(k, '1'); confetti(); flash('New badge: ' + hit[1] + '!'); } }
+}
+
+function renderSoundtrack(g){
+  const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
+  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); picks.filter(p => p.week === w).forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
+  $('#tracks').innerHTML = list.map(([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
+  const nx = FUN.songs[last + 1];
+  if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
+  $('#copyList').dataset.text = list.map(([w, x]) => `Week ${w}: ${x.t} - ${x.a}`).join('\n');
+}
+
+function renderNextUp(){
+  const t = ymd(now()), n = posts.filter(p => p.kind === 'appt' && p.date >= t).sort((a,b) => a.date.localeCompare(b.date))[0], el = $('#nextUp');
+  if (!n || (S && S.born)) { el.hidden = true; return; }
+  const days = Math.round((pd(n.date) - now()) / DAY);
+  el.hidden = false;
+  el.innerHTML = `<span>Next up:</span><b>${esc(n.text)}</b><span>${days === 0 ? 'today!' : days === 1 ? 'tomorrow' : 'in ' + days + ' days, ' + esc(fmt(pd(n.date), {weekday:'short', month:'short', day:'numeric'}))}</span>`;
+}
+function renderFun(g){ $('#greet').innerHTML = greeting(g); renderBadges(g); renderSoundtrack(g); renderNextUp(); }
+
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.id = 'confetti'; document.body.appendChild(c);
+  const ctx = c.getContext('2d'), dpr = devicePixelRatio || 1; c.width = innerWidth*dpr; c.height = innerHeight*dpr; ctx.scale(dpr, dpr);
+  const cols = ['#42584b','#c3a468','#a6bfae','#8b918a','#dfe3dc'];
+  const ps = Array.from({length: 140}, () => ({x: innerWidth/2 + (Math.random()-.5)*80, y: innerHeight*.35, vx: (Math.random()-.5)*12, vy: -Math.random()*12-4, r: Math.random()*6+4, c: cols[Math.floor(Math.random()*cols.length)], a: Math.random()*6, s: (Math.random()-.5)*.3}));
+  const t0 = performance.now();
+  (function step(t){
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.s; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r/2, -p.r/4, p.r, p.r/2); ctx.restore(); });
+    if (t - t0 < 3200) requestAnimationFrame(step); else c.remove();
+  })(t0);
+}
+
+// ---------- Reactions ----------
+const RX = [['heart','❤️'],['laugh','😂'],['aww','🥹'],['party','🎉']];
+function reactBar(id){
+  return `<div class="reacts">${RX.map(([k, e]) => { const all = reactions.filter(r => r.post_id === id && r.kind === k), on = all.some(r => r.email === me); return `<button class="rx${on ? ' on' : ''}" data-id="${esc(id)}" data-k="${k}" aria-pressed="${on}" aria-label="${k}">${e}${all.length ? `<span>${all.length}</span>` : ''}</button>`; }).join('')}</div>`;
+}
+
+// ---------- Bump photo ----------
+async function photoUrl(path){
+  if (photoUrls[path]) return photoUrls[path];
+  const { data } = await sb.storage.from('bump').createSignedUrl(path, 3600);
+  if (data && data.signedUrl) photoUrls[path] = data.signedUrl;
+  return photoUrls[path] || '';
+}
+async function renderPhoto(w, isNow){
+  $('#photoTitle').textContent = (isNow ? "This week's" : 'Week ' + w) + ' bump photo';
+  const ph = photos.find(p => p.week === w), box = $('#photoBox');
+  if (!ph) { box.innerHTML = '<p class="note" style="margin:0">No photo for this week yet. Add one!</p>'; return; }
+  box.dataset.path = ph.path;
+  const url = await photoUrl(ph.path);
+  if (box.dataset.path !== ph.path) return;
+  box.innerHTML = url && /^(https:|blob:|data:image)/.test(url) ? `<img src="${esc(url)}" alt="Bump photo, week ${w}"><div class="cap">Added by ${esc(who(ph.author_email))}${(ph.author_email === me || isAdmin()) ? ` · <button class="link delph" data-id="${esc(ph.id)}" data-path="${esc(ph.path)}">Remove</button>` : ''}</div>` : '<p class="note">Could not load the photo.</p>';
+}
+function shrink(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('resize')), 'image/jpeg', .85); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('read')); };
+    img.src = u;
+  });
+}
+
+function renderMiles(g){
+  $('#miles').innerHTML = M.map(([w,t]) => { const d = new Date(g.lmp + w*7*DAY), cls = w < g.w ? 'done' : w === g.w ? 'now' : ''; return `<li class="${cls}"><time>${esc(fmt(d))}</time><span>${esc(t)}</span></li>`; }).join('');
+  const t = ymd(now()), up = posts.filter(p => p.kind === 'appt' && p.date >= t).sort((a,b) => a.date.localeCompare(b.date)).slice(0, 6);
+  $('#upcoming').innerHTML = up.length ? up.map(p => `<li><time>${esc(fmt(pd(p.date), {weekday:'short', month:'short', day:'numeric'}))}</time><span>${esc(p.text)}</span></li>`).join('')
+    : '<li><span class="note" style="grid-column:1/-1">No appointments yet. Post one below with the type set to Appointment.</span></li>';
+}
+
+function renderFeed(){
+  const list = [...posts].sort((a,b) => b.date.localeCompare(a.date) || String(b.created_at).localeCompare(String(a.created_at)));
+  $('#feed').innerHTML = list.length ? list.map(p => `<li><div class="meta"><span class="kind">${esc(KIND[p.kind] || 'Update')}</span><span>${esc(fmt(pd(p.date), {month:'short', day:'numeric', year:'numeric'}))}</span><span>· ${esc(who(p.author_email))}</span>${(p.author_email === me || isAdmin()) ? `<button class="link del" data-id="${esc(p.id)}">Delete</button>` : ''}</div><p>${esc(p.text)}</p>${reactBar(p.id)}</li>`).join('')
+    : '<li class="note">No updates yet. Be the first to post!</li>';
+}
+
+function renderGuesses(){
+  const pets = petList(), hasPets = pets.length > 0;
+  document.querySelectorAll('.petcol').forEach(el => el.hidden = !hasPets);
+  $('#g-petWrap').hidden = !hasPets;
+  const sel = $('#g-pet'), want = sel.value || (guesses.find(x => x.email === me) || {}).pet_pick || '';
+  sel.innerHTML = '<option value="">No guess</option>' + pets.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+  sel.value = pets.some(p => p.name === want) ? want : '';
+  const l = [...guesses].sort((a,b) => a.date.localeCompare(b.date));
+  $('#guesses').innerHTML = l.length ? l.map(x => `<tr><td data-l="Who">${esc(who(x.email))}</td><td class="n" data-l="Date">${esc(fmt(pd(x.date), {month:'short', day:'numeric'}))}</td><td class="n" data-l="Weight">${esc(x.lb)} lb ${esc(x.oz || 0)} oz</td>${hasPets ? `<td data-l="Fur favorite">${esc(x.pet_pick || '')}</td>` : ''}<td data-l="Wild guess">${esc(x.extra || '')}</td></tr>`).join('')
+    : `<tr><td colspan="${hasPets ? 5 : 4}" class="note">No guesses yet.</td></tr>`;
+  const mine = guesses.find(x => x.email === me), f = $('#guessForm');
+  if (mine && !f.dataset.filled) { $('#g-date').value = mine.date; $('#g-lb').value = mine.lb; $('#g-oz').value = mine.oz || 0; $('#g-extra').value = mine.extra || ''; f.dataset.filled = '1'; }
+}
+
+function renderCrew(){
+  const l = [...members].sort((a,b) => (a.role === b.role ? 0 : a.role === 'admin' ? -1 : 1) || String(a.display_name).localeCompare(String(b.display_name)));
+  $('#crew').innerHTML = l.map(m => {
+    const nm = esc(m.display_name || m.email.split('@')[0]), adm = m.role === 'admin' ? '<span class="kind">Admin</span>' : '';
+    if (!isAdmin()) return `<li><div class="who"><b>${nm}</b>${adm}<span class="kind">${esc(REL[m.relation] || REL.crew)}</span></div></li>`;
+    const sel = `<select class="rel" data-email="${esc(m.email)}" aria-label="Who ${nm} is to mom">${Object.entries(REL).map(([v,t]) => `<option value="${v}"${(m.relation||'crew') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    const rm = m.email !== me ? `<button class="link rm" data-email="${esc(m.email)}">Remove</button>` : '<span class="you">You</span>';
+    return `<li><div class="who"><b>${nm}</b>${adm}<span class="e">${esc(m.email)}</span></div><div class="ctl">${sel}${rm}</div></li>`;
+  }).join('');
+}
+
+function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-partner').value = S.partner || ''; $('#e-due').value = S.due || ''; $('#e-nick').value = S.nick || ''; $('#e-born').value = S.born || ''; $('#e-pets').value = petsText(petList()); $('#e-name').value = S.baby_name || ''; $('#e-time').value = S.birth_time || ''; $('#e-lb').value = S.birth_lb ?? ''; $('#e-oz').value = S.birth_oz ?? ''; $('#e-len').value = S.birth_len ?? ''; }
+
+// ---------- Data ----------
+async function loadAll(){
+  if (!sb || !me) return;
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt] = await Promise.all([
+    sb.rpc('my_role'),
+    sb.from('settings').select('*').eq('id', 1).maybeSingle(),
+    sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
+    sb.from('guesses').select('*'),
+    sb.from('members').select('email,role,display_name,relation'),
+    sb.from('reactions').select('*'),
+    sb.from('photos').select('*').order('created_at', {ascending:false}),
+    sb.from('names').select('*'),
+    sb.from('name_votes').select('*'),
+    sb.from('todos').select('*').order('created_at', {ascending:true}),
+    sb.from('notif_prefs').select('*').eq('email', me).maybeSingle(),
+    sb.from('song_picks').select('*').order('created_at', {ascending:true}),
+    sb.from('letters').select('*').order('created_at', {ascending:true}),
+    sb.rpc('letter_envelopes'),
+    sb.from('notes').select('*').order('week', {ascending:true}),
+  ]);
+  if (r.error) { flash('Could not connect. Check your internet.'); return; }
+  role = r.data || null;
+  if (!role) { $('#deniedEmail').textContent = me; show('#denied'); stopLive(); return; }
+  show('#app');
+  const prevDue = S && S.due;
+  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || [];
+  if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
+  else if (S && !$('#detailsBox').open) fillEdit();
+  $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
+  render();
+}
+let loadT = null;
+const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
+
+function startLive(){
+  stopLive();
+  channel = sb.channel('crew');
+  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
+  channel.subscribe();
+}
+function stopLive(){ if (channel) { sb.removeChannel(channel); channel = null; } }
+
+async function onSession(session){
+  const email = session?.user?.email?.toLowerCase() || '';
+  if (!email) { me = ''; role = null; stopLive(); show('#gate'); return; }
+  if (email === me && booted) return;
+  me = email; booted = true;
+  show('#app'); $('#status').textContent = 'Loading…';
+  await loadAll(); if (role) startLive();
+}
+
+// ---------- Events ----------
+const busy = (btn, on, label) => { btn.disabled = on; if (label) btn.textContent = label; };
+let pendingEmail = '';
+
+$('#emailForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#gateErr').textContent = '';
+  const email = $('#l-email').value.trim().toLowerCase(), b = $('#emailBtn');
+  busy(b, true, 'Checking…');
+  try {
+    const { data: ok, error } = await sb.rpc('is_invited', { e: email });
+    if (error) throw error;
+    if (!ok) { $('#gateErr').textContent = "That email isn't on the crew list. Ask whoever invited you to add it."; return; }
+    const { error: err2 } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (err2) throw err2;
+    pendingEmail = email; $('#sentTo').textContent = email;
+    $('#emailForm').hidden = true; $('#codeForm').hidden = false; $('#l-code').focus();
+  } catch (err) {
+    $('#gateErr').textContent = /rate|seconds/i.test(err.message || '') ? 'Too many codes requested. Wait a minute and try again.' : 'Could not send a code. Try again in a moment.';
+  } finally { busy(b, false, 'Send my code'); }
+});
+$('#codeForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#gateErr').textContent = '';
+  const b = $('#codeBtn'); busy(b, true, 'Signing in…');
+  const { error } = await sb.auth.verifyOtp({ email: pendingEmail, token: $('#l-code').value.trim(), type: 'email' });
+  busy(b, false, 'Sign in');
+  if (error) $('#gateErr').textContent = 'That code did not work or has expired. Check it, or go back and send a new one.';
+});
+$('#backBtn').addEventListener('click', () => { $('#codeForm').hidden = true; $('#emailForm').hidden = false; $('#gateErr').textContent = ''; $('#l-code').value = ''; });
+const signOut = async () => { stopLive(); await sb.auth.signOut(); booted = false; me = ''; supFor = null; S = null; posts = guesses = members = []; show('#gate'); $('#codeForm').hidden = true; $('#emailForm').hidden = false; };
+$('#signOut').addEventListener('click', signOut); $('#deniedOut').addEventListener('click', signOut);
+
+async function saveSettings(o, btn){
+  busy(btn, true);
+  const { error } = await sb.from('settings').upsert({ id: 1, ...o, updated_at: new Date().toISOString() });
+  busy(btn, false);
+  if (error) flash('Could not save. Only admins can change details.'); else { flash('Saved'); reload(); }
+}
+$('#setup').addEventListener('submit', e => { e.preventDefault(); saveSettings({ mom: $('#s-mom').value.trim(), partner: $('#s-partner').value.trim(), due: $('#s-due').value, nick: $('#s-nick').value.trim(), born: null, pets: parsePets($('#s-pets').value) }, e.submitter || $('#setup .btn')); });
+$('#editForm').addEventListener('submit', e => { e.preventDefault(); saveSettings({ mom: $('#e-mom').value.trim(), partner: $('#e-partner').value.trim(), due: $('#e-due').value, nick: $('#e-nick').value.trim(), born: $('#e-born').value || null, pets: parsePets($('#e-pets').value), baby_name: $('#e-name').value.trim() || null, birth_time: $('#e-time').value.trim() || null, birth_lb: $('#e-lb').value === '' ? null : Number($('#e-lb').value), birth_oz: $('#e-oz').value === '' ? null : Number($('#e-oz').value), birth_len: $('#e-len').value === '' ? null : Number($('#e-len').value) }, e.submitter || $('#editForm .btn')); });
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { supFor = b.dataset.for; renderWeek(gest(S.due)); }));
+$('#help').addEventListener('change', e => { const c = e.target; if (c.dataset.k) store.set(c.dataset.k, c.checked ? '1' : null); });
+// First day of last period + 280 days = estimated due date.
+document.querySelectorAll('input[data-due]').forEach(inp => inp.addEventListener('change', () => {
+  if (!inp.value) return; const t = pd(inp.value); t.setDate(t.getDate() + 280);
+  const due = document.getElementById(inp.dataset.due); due.value = ymd(t);
+}));
+$('#prev').addEventListener('click', () => { viewWk = Math.max(4, viewWk-1); renderWeek(gest(S.due)); });
+$('#next').addEventListener('click', () => { viewWk = Math.min(40, viewWk+1); renderWeek(gest(S.due)); });
+$('#todayBtn').addEventListener('click', () => { viewWk = null; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) { closeLb(); return; } if (curTab() === 'stats' && !$('#wbw').hidden && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === 'ArrowLeft') $('#sPrev').click(); if (e.key === 'ArrowRight') $('#sNext').click(); return; } if (curTab() !== 'home' || $('#weekSec').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') $('#prev').click(); if (e.key === 'ArrowRight') $('#next').click(); });
+
+$('#p-date').value = ymd(now());
+$('#postForm').addEventListener('submit', async e => {
+  e.preventDefault(); const text = $('#p-text').value.trim(); if (!text) return;
+  const b = $('#postForm .btn'); busy(b, true);
+  const { error } = await sb.from('posts').insert({ kind: $('#p-kind').value, date: $('#p-date').value, text, notify: $('#p-notify').value });
+  busy(b, false);
+  if (error) flash('Could not post. Try again.'); else { $('#p-text').value = ''; reload(); }
+});
+$('#feed').addEventListener('click', async e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to delete'; return; }
+  const { error } = await sb.from('posts').delete().eq('id', b.dataset.id);
+  if (error) flash('Could not delete'); else reload();
+});
+$('#feed').addEventListener('click', async e => {
+  const b = e.target.closest('.rx'); if (!b) return;
+  const on = b.classList.contains('on'), id = b.dataset.id, k = b.dataset.k;
+  const q = on ? sb.from('reactions').delete().eq('post_id', id).eq('email', me).eq('kind', k) : sb.from('reactions').insert({ post_id: id, kind: k });
+  const { error } = await q; if (error) flash('Could not react'); else reload();
+});
+async function uploadBump(f, w){
+  if (!f || !S) return;
+  flash('Uploading…');
+  try {
+    const blob = await shrink(f), path = `week-${String(w).padStart(2,'0')}/${Date.now()}.jpg`;
+    const up = await sb.storage.from('bump').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const ins = await sb.from('photos').insert({ week: w, path }); if (ins.error) throw ins.error;
+    flash('Photo added'); reload();
+  } catch (err) { flash('Could not upload that photo'); }
+}
+$('#photoIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; uploadBump(f, viewWk); });
+$('#tlIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (S) uploadBump(f, Math.min(Math.max(gest(S.due).w, 1), 45)); });
+$('#photoBox').addEventListener('click', async e => {
+  const b = e.target.closest('.delph'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
+  await sb.storage.from('bump').remove([b.dataset.path]);
+  const { error } = await sb.from('photos').delete().eq('id', b.dataset.id);
+  if (error) flash('Could not remove'); else reload();
+});
+$('#pickForm').addEventListener('submit', async e => {
+  e.preventDefault(); const title = $('#pk-title').value.trim(), artist = $('#pk-artist').value.trim(), week = Number($('#pickForm').dataset.week);
+  if (!title || !artist || !week) return;
+  const { error } = await sb.from('song_picks').insert({ week, title, artist });
+  if (error) flash('Could not add that song'); else { $('#pk-title').value = ''; $('#pk-artist').value = ''; $('.addpick').open = false; flash('Added to week ' + week); reload(); }
+});
+$('#picks').addEventListener('click', async e => {
+  const b = e.target.closest('.rmpick'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again'; return; }
+  const { error } = await sb.from('song_picks').delete().eq('id', b.dataset.id); if (error) flash('Could not remove'); else reload();
+});
+$('#copyList').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#copyList').dataset.text || ''); $('#copyMsg').textContent = 'Copied. Paste it into a playlist or a text.'; }
+  catch (e) { $('#copyMsg').textContent = 'Copying is blocked here; long-press the list to copy it.'; }
+});
+$('#guessForm').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('#guessForm .btn'); busy(b, true);
+  const { error } = await sb.from('guesses').upsert({ email: me, date: $('#g-date').value, lb: Number($('#g-lb').value), oz: Number($('#g-oz').value || 0), extra: $('#g-extra').value.trim() || null, pet_pick: $('#g-pet').value || null, updated_at: new Date().toISOString() });
+  busy(b, false); if (error) flash('Could not save your guess'); else { flash('Guess saved'); reload(); }
+});
+$('#inviteForm').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('#inviteForm .btn'); busy(b, true);
+  const email = $('#i-email').value.trim().toLowerCase();
+  const { error } = await sb.from('members').upsert({ email, display_name: $('#i-name').value.trim(), role: $('#i-role').value, relation: $('#i-rel').value });
+  busy(b, false);
+  if (error) flash('Could not add them. Only admins can invite.'); else { flash('Added ' + email); $('#i-email').value = ''; $('#i-name').value = ''; reload(); }
+});
+$('#crew').addEventListener('change', async e => {
+  const s2 = e.target.closest('.rel'); if (!s2) return;
+  const { error } = await sb.from('members').update({ relation: s2.value }).eq('email', s2.dataset.email);
+  if (error) flash('Could not update'); else { flash('Updated'); if (s2.dataset.email === me) supFor = null; reload(); }
+});
+$('#crew').addEventListener('click', async e => {
+  const b = e.target.closest('.rm'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
+  const { error } = await sb.from('members').delete().eq('email', b.dataset.email);
+  if (error) flash('Could not remove'); else reload();
+});
+
+// ---------- Tabs ----------
+const TABS = ['home','stats','updates','photos','lists','crew'];
+const curTab = () => { const t = location.hash.slice(1); return TABS.includes(t) ? t : 'home'; };
+let lastTab = null;
+function route(){
+  const t = curTab();
+  TABS.forEach(k => { $('#scr-' + k).hidden = k !== t; });
+  document.querySelectorAll('#tabbar a').forEach(a => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (t !== lastTab) { scrollTo(0, 0); lastTab = t; }
+  if (t === 'updates') { store.set(`bc:seen:${me}`, String(Date.now())); renderUnread(); }
+  if (t === 'photos' && S) renderTimeline();
+  if (t === 'home') drawForest();
+  if (t === 'stats') drawTape();
+}
+addEventListener('hashchange', route);
+
+// Unread dot on Updates: posts by other people since you last opened it.
+const stamp = x => { const n = Date.parse(x); return isNaN(n) ? Number(x) || 0 : n; };
+function renderUnread(){
+  const seen = Number(store.get(`bc:seen:${me}`) || 0);
+  $('#updDot').hidden = curTab() === 'updates' || !posts.some(p => p.author_email !== me && stamp(p.created_at) > seen);
+}
+
+// ---------- Header: forest + couple photo ----------
+function drawForest(){
+  const svg = $('#forest'), W2 = svg.clientWidth, H2 = svg.clientHeight; if (!W2) return;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const layers = [[.16, 70, 34], [.26, 96, 46], [.42, 122, 60]];
+  let h = '<defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".9"/></linearGradient></defs>';
+  layers.forEach(([op, maxH, gap], li) => {
+    let x = -10 - rnd() * gap, d = '';
+    while (x < W2 + 20) {
+      const th = maxH * (.55 + rnd() * .45), tw = th * (.42 + rnd() * .12), base = H2 - li * 6;
+      for (let t = 0; t < 3; t++) {
+        const top = base - th + t * th * .22, bot = base - th * (.5 - t * .25), wd = tw * (.55 + t * .25);
+        d += `M${(x).toFixed(1)} ${top.toFixed(1)}L${(x + wd / 2).toFixed(1)} ${bot.toFixed(1)}L${(x - wd / 2).toFixed(1)} ${bot.toFixed(1)}Z`;
+      }
+      d += `M${(x - 2).toFixed(1)} ${base}h4v-${(th * .14).toFixed(1)}h-4Z`;
+      x += gap * (.6 + rnd() * .8);
+    }
+    h += `<path d="${d}" fill="var(--rose)" fill-opacity="${op}"/>`;
+    if (li < 2) h += `<rect x="0" y="${H2 * .35}" width="${W2}" height="${H2 * .65}" fill="url(#mist)" opacity=".55"/>`;
+  });
+  // The fur siblings, sitting at the edge of the woods.
+  const pets = petList();
+  if (pets.length) {
+    const size = W2 < 560 ? 30 : 38, start = Math.min(W2 * .62, W2 - pets.length * (size + 4) - 16);
+    pets.forEach((p, i) => {
+      const sz = p.kind === 'dog' ? size * 1.15 : size, x = start + i * (size + 6), y = H2 - sz - 2;
+      const inner = petSVG(p.kind).replace('<svg viewBox="0 0 40 40">', '').replace('</svg>', '');
+      h += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(sz / 40).toFixed(3)})" style="color:var(--rose)" opacity=".85"><title>${esc(p.name)}</title>${inner}</g>`;
+    });
+  }
+  svg.setAttribute('viewBox', `0 0 ${W2} ${H2}`);
+  svg.innerHTML = h;
+}
+const forestRO = new ResizeObserver(drawForest); forestRO.observe($('#forest'));
+
+async function renderCouple(){
+  const fig = $('#couple'), has = S && S.couple_path;
+  fig.hidden = !(has || isAdmin()) || !S;
+  if (!S) return;
+  $('#coupleCap').textContent = S.mom ? (S.partner ? S.mom + ' & ' + S.partner : S.mom) : 'The parents';
+  $('#coupleBtn').hidden = !isAdmin();
+  $('#coupleBtn').textContent = has ? 'Change photo' : 'Add photo';
+  const ph = $('#couplePh');
+  if (!has) { ph.innerHTML = '<span>Add a photo of the two of them</span>'; ph.dataset.path = ''; return; }
+  if (ph.dataset.path === S.couple_path) return;
+  ph.dataset.path = S.couple_path;
+  const url = await photoUrl(S.couple_path);
+  if (ph.dataset.path !== S.couple_path) return;
+  ph.innerHTML = /^(https:|blob:|data:image)/.test(url) ? `<img src="${esc(url)}" alt="${esc($('#coupleCap').textContent)}">` : '<span>Could not load the photo.</span>';
+}
+$('#coupleIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !S) return;
+  flash('Uploading…');
+  try {
+    const blob = await shrink(f), path = `couple/${Date.now()}.jpg`, old = S.couple_path;
+    const up = await sb.storage.from('bump').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const r = await sb.from('settings').update({ couple_path: path }).eq('id', 1); if (r.error) throw r.error;
+    if (old) sb.storage.from('bump').remove([old]);
+    flash('Photo updated'); reload();
+  } catch (err) { flash('Could not upload that photo'); }
+});
+
+// ---------- Photo timeline ----------
+async function renderTimeline(){
+  if (!S) return;
+  const g = gest(S.due), cur = Math.min(Math.max(g.w, 1), 45), byWeek = {};
+  photos.forEach(p => { (byWeek[p.week] = byWeek[p.week] || []).push(p); });
+  const weeks = Object.keys(byWeek).map(Number).sort((a, b) => b - a);
+  $('#tlBtn').textContent = byWeek[cur] ? 'Add another week ' + cur + ' photo' : 'Add this week\'s photo (week ' + cur + ')';
+  const items = [];
+  if (!byWeek[cur]) items.push(`<li class="todo"><button type="button" data-add="1"><span class="noimg">Week ${cur} is waiting<br>for its photo</span><span class="cap">Week ${cur}</span></button></li>`);
+  weeks.forEach(w => byWeek[w].forEach((p, i) => items.push(`<li><button type="button" data-path="${esc(p.path)}" data-w="${w}"><span class="noimg" data-img="${esc(p.path)}"></span><span class="cap">Week ${w}${byWeek[w].length > 1 ? ' · ' + (i + 1) : ''}</span></button></li>`)));
+  $('#timeline').innerHTML = items.join('') || '<li class="empty">No photos yet.</li>';
+  const paths = photos.map(p => p.path).filter(p => !photoUrls[p]);
+  if (paths.length && sb.storage.from('bump').createSignedUrls) {
+    const { data } = await sb.storage.from('bump').createSignedUrls(paths, 3600);
+    (data || []).forEach(d => { if (d && d.path && d.signedUrl) photoUrls[d.path] = d.signedUrl; });
+  }
+  for (const el of document.querySelectorAll('#timeline [data-img]')) {
+    const url = photoUrls[el.dataset.img] || await photoUrl(el.dataset.img);
+    if (/^(https:|blob:|data:image)/.test(url)) { const img = document.createElement('img'); img.src = url; img.alt = 'Bump photo'; img.loading = 'lazy'; el.replaceWith(img); }
+  }
+}
+$('#timeline').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.add) { $('#tlIn').click(); return; }
+  const url = photoUrls[b.dataset.path]; if (!url) return;
+  $('#lbImg').src = url; $('#lbImg').alt = 'Bump photo, week ' + b.dataset.w; $('#lbCap').textContent = 'Week ' + b.dataset.w;
+  $('#lightbox').hidden = false; $('#lbClose').focus();
+});
+const closeLb = () => { $('#lightbox').hidden = true; $('#lbImg').removeAttribute('src'); };
+$('#lbClose').addEventListener('click', closeLb);
+$('#lightbox').addEventListener('click', e => { if (e.target === $('#lightbox')) closeLb(); });
+
+// ---------- Lists: names, to-do, registry ----------
+const KINDN = {any:'Either', girl:'Girl', boy:'Boy'};
+function renderLists(){
+  const sorted = [...nameIdeas].map(n => ({...n, v: votes.filter(v => v.name_id === n.id)})).sort((a, b) => b.v.length - a.v.length || String(a.name).localeCompare(String(b.name)));
+  $('#names').innerHTML = sorted.length ? sorted.map(n => { const mine = n.v.some(v => v.email === me);
+    return `<li><div class="main"><b class="nm">${esc(n.name)}</b><span>${esc(KINDN[n.kind] || 'Either')} · suggested by ${esc(who(n.email))}</span></div><div class="acts"><button class="pillbtn vote${mine ? ' on' : ''}" data-id="${esc(n.id)}" aria-pressed="${mine}">♥ ${n.v.length}</button>${(n.email === me || isAdmin()) ? `<button class="link delname" data-id="${esc(n.id)}">Remove</button>` : ''}</div></li>`; }).join('')
+    : '<li class="empty">No name ideas yet. Suggest the first one!</li>';
+  const item = (t, verb) => {
+    const link = t.link && /^https:\/\//.test(t.link) ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener">View ›</a>` : '';
+    const claim = t.claimed_by ? `<span class="claim">${t.claimed_by === me ? "You're on it" : esc(who(t.claimed_by)) + "'s got it"}</span>${t.claimed_by === me ? ` <button class="link unclaim" data-id="${esc(t.id)}">Undo</button>` : ''}`
+      : (t.done ? '' : `<button class="pillbtn claimbtn" data-id="${esc(t.id)}">${verb}</button>`);
+    return `<li class="${t.done ? 'done' : ''}"><input type="checkbox" class="chk" data-id="${esc(t.id)}" aria-label="Done"${t.done ? ' checked' : ''}><div class="main"><b>${esc(t.title)}</b><span>Added by ${esc(who(t.email))}</span>${link}</div><div class="acts">${claim}${(t.email === me || isAdmin()) ? `<button class="link deltodo" data-id="${esc(t.id)}">Remove</button>` : ''}</div></li>`;
+  };
+  const list = k => todos.filter(t => t.list === k).sort((a, b) => (a.done - b.done));
+  const td = list('todo'), rg = list('registry');
+  $('#todos').innerHTML = td.length ? td.map(t => item(t, "I'll do it")).join('') : '<li class="empty">Nothing on the list yet.</li>';
+  $('#registry').innerHTML = rg.length ? rg.map(t => item(t, "I'll get it")).join('') : '<li class="empty">Nothing to get yet.</li>';
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + b.dataset.pane; });
+}));
+$('#nameForm').addEventListener('submit', async e => {
+  e.preventDefault(); const name = $('#n-name').value.trim(); if (!name) return;
+  const { error } = await sb.from('names').insert({ name, kind: $('#n-kind').value });
+  if (error) flash('Could not add that name'); else { $('#n-name').value = ''; reload(); }
+});
+$('#names').addEventListener('click', async e => {
+  const v = e.target.closest('.vote'), d = e.target.closest('.delname');
+  if (v) { const on = v.classList.contains('on'); const { error } = on ? await sb.from('name_votes').delete().eq('name_id', v.dataset.id).eq('email', me) : await sb.from('name_votes').insert({ name_id: v.dataset.id }); if (error) flash('Could not vote'); else reload(); }
+  if (d) { if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again'; return; } const { error } = await sb.from('names').delete().eq('id', d.dataset.id); if (error) flash('Could not remove'); else reload(); }
+});
+async function addTodo(list, title, link){
+  if (!title) return false;
+  const row = { list, title }; if (link) row.link = link;
+  const { error } = await sb.from('todos').insert(row);
+  if (error) { flash(link ? 'Could not add it. Links must start with https://' : 'Could not add it'); return false; }
+  reload(); return true;
+}
+$('#todoForm').addEventListener('submit', async e => { e.preventDefault(); if (await addTodo('todo', $('#t-title').value.trim())) $('#t-title').value = ''; });
+$('#regForm').addEventListener('submit', async e => { e.preventDefault(); if (await addTodo('registry', $('#r-title').value.trim(), $('#r-link').value.trim())) { $('#r-title').value = ''; $('#r-link').value = ''; } });
+['#todos','#registry'].forEach(sel => {
+  $(sel).addEventListener('change', async e => { const c = e.target.closest('.chk'); if (!c) return; const { error } = await sb.from('todos').update({ done: c.checked }).eq('id', c.dataset.id); if (error) flash('Could not update'); else reload(); });
+  $(sel).addEventListener('click', async e => {
+    const c = e.target.closest('.claimbtn'), u = e.target.closest('.unclaim'), d = e.target.closest('.deltodo');
+    if (c) { const { error } = await sb.from('todos').update({ claimed_by: me }).eq('id', c.dataset.id); if (error) flash('Could not claim'); else reload(); }
+    if (u) { const { error } = await sb.from('todos').update({ claimed_by: null }).eq('id', u.dataset.id); if (error) flash('Could not update'); else reload(); }
+    if (d) { if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again'; return; } const { error } = await sb.from('todos').delete().eq('id', d.dataset.id); if (error) flash('Could not remove'); else reload(); }
+  });
+});
+
+// ---------- Notifications ----------
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !window.BUMP_DEMO;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function currentSub(){ try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
+async function renderNotif(){
+  const p = myPrefs || {};
+  $('#myPrefs').querySelectorAll('input').forEach(c => { c.checked = p[c.dataset.pref] !== false; });
+  $('#famRules').hidden = !isAdmin();
+  const state = $('#pushState'), on = $('#pushBtn'), off = $('#pushOff');
+  on.hidden = off.hidden = true;
+  if (window.BUMP_DEMO) { state.textContent = 'In the real app, this is where each person turns on alerts for their phone. (Previews can\'t send notifications.)'; return; }
+  if (!CFG.vapidPublicKey) { state.textContent = 'Notifications aren\'t set up yet. SETUP.md step 6 covers it.'; return; }
+  if (isIOS() && !standalone) { state.textContent = 'On iPhone, add Bump Crew to your Home Screen first, then open it from there to turn on notifications.'; return; }
+  if (!pushOK()) { state.textContent = 'This browser can\'t receive notifications.'; return; }
+  if (Notification.permission === 'denied') { state.textContent = 'Notifications are blocked for this app in your phone\'s settings.'; return; }
+  const sub = await currentSub();
+  state.textContent = sub ? 'Notifications are on for this phone. Pick what you want below.' : 'Notifications are off on this phone.';
+  on.hidden = !!sub; off.hidden = !sub;
+}
+$('#pushBtn').addEventListener('click', async () => {
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') { renderNotif(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.vapidPublicKey) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+    if (error) throw error;
+    if (!myPrefs) await sb.from('notif_prefs').upsert({ email: me });
+    flash('Notifications on'); renderNotif();
+  } catch (e) { flash('Could not turn on notifications'); renderNotif(); }
+});
+$('#pushOff').addEventListener('click', async () => {
+  const sub = await currentSub();
+  if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  flash('Notifications off on this phone'); renderNotif();
+});
+$('#myPrefs').addEventListener('change', async e => {
+  const c = e.target; if (!c.dataset.pref) return;
+  const row = { email: me, ...(myPrefs || {}), [c.dataset.pref]: c.checked };
+  const { error } = await sb.from('notif_prefs').upsert(row);
+  if (error) { flash('Could not save'); c.checked = !c.checked; } else { myPrefs = row; flash('Saved'); }
+});
+$('#famRules').addEventListener('change', async e => {
+  const c = e.target; if (!c.dataset.fam) return;
+  const { error } = await sb.from('settings').update({ [c.dataset.fam]: c.checked }).eq('id', 1);
+  if (error) { flash('Only admins can change this'); c.checked = !c.checked; } else { flash('Saved'); reload(); }
+});
+
+// ---------- Letters to the baby ----------
+function renderLetters(){
+  const born = !!(S && S.born), nick = (S && (S.baby_name || S.nick)) || 'the baby';
+  const env = envelopes.length ? envelopes : letters.map(l => ({ id: l.id, email: l.email }));
+  $('#letterNote').textContent = born ? 'Opened ' + fmt(pd(S.born), {month:'long', day:'numeric', year:'numeric'}) + '.' : 'Sealed until ' + (S && S.nick ? S.nick : 'the baby') + ' is born.';
+  $('#envs').innerHTML = born ? '' : env.map(l => `<div class="env" title="Sealed"><span>From ${esc(who(l.email))}</span></div>`).join('') || '<p class="note" style="margin:0">No letters yet.</p>';
+  const mine = letters.filter(l => l.email === me), shown = born ? letters : mine;
+  $('#letterList').innerHTML = shown.length ? (born ? '' : '<p class="note" style="margin:0 0 4px;font-weight:700">Your letters</p>') + shown.map(l => `<div class="letter"><div class="meta"><span>From ${esc(who(l.email))} · ${esc(fmt(new Date(stamp(l.created_at) || Date.now()), {month:'short', day:'numeric', year:'numeric'}))}</span>${l.email === me && !born ? `<button class="link editlt" data-id="${esc(l.id)}">Edit</button><button class="link dellt" data-id="${esc(l.id)}">Delete</button>` : ''}</div><p>${esc(l.body)}</p></div>`).join('') : '';
+  $('#letterBox').hidden = born;
+  $('#letterSum').textContent = mine.length ? 'Write another letter' : 'Write a letter to ' + nick;
+}
+$('#letterForm').addEventListener('submit', async e => {
+  e.preventDefault(); const body = $('#lt-body').value.trim(); if (!body) return;
+  const id = $('#letterForm').dataset.id;
+  const { error } = id ? await sb.from('letters').update({ body, updated_at: new Date().toISOString() }).eq('id', id) : await sb.from('letters').insert({ body });
+  if (error) { flash('Could not save the letter'); return; }
+  $('#lt-body').value = ''; delete $('#letterForm').dataset.id; $('#ltBtn').textContent = 'Seal it'; $('#ltCancel').hidden = true; $('#letterBox').open = false;
+  flash(id ? 'Letter updated' : 'Letter sealed'); reload();
+});
+$('#ltCancel').addEventListener('click', () => { $('#lt-body').value = ''; delete $('#letterForm').dataset.id; $('#ltBtn').textContent = 'Seal it'; $('#ltCancel').hidden = true; });
+$('#letterList').addEventListener('click', async e => {
+  const ed = e.target.closest('.editlt'), d = e.target.closest('.dellt');
+  if (ed) { const l = letters.find(x => x.id === ed.dataset.id); if (!l) return; $('#lt-body').value = l.body; $('#letterForm').dataset.id = l.id; $('#ltBtn').textContent = 'Save changes'; $('#ltCancel').hidden = false; $('#letterBox').open = true; $('#lt-body').focus(); }
+  if (d) { if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again to delete'; return; } const { error } = await sb.from('letters').delete().eq('id', d.dataset.id); if (error) flash('Could not delete'); else reload(); }
+});
+
+// ---------- Notes for mom ----------
+function renderNotes(){
+  const momName = (S && S.mom) || 'mom', rel = myRel(), g = S && S.due ? gest(S.due) : null, cur = g ? Math.max(0, g.w) : 0;
+  $('#noteTitle').textContent = rel === 'mom' ? 'Notes for you' : 'Notes for ' + momName;
+  $('#noteBox').hidden = rel === 'mom';
+  if (rel === 'mom') {
+    const mineNow = notes.filter(n => n.week <= cur).sort((a, b) => b.week - a.week || stamp(b.created_at) - stamp(a.created_at));
+    const thisWeek = mineNow.filter(n => n.week === cur), earlier = mineNow.filter(n => n.week < cur);
+    $('#noteBody').innerHTML = (thisWeek.length ? thisWeek.map(n => `<div class="notecard"><p>${esc(n.body)}</p><span>${esc(who(n.email))}</span></div>`).join('') : '<p class="note">Nothing new this week. Your crew is writing.</p>')
+      + (earlier.length ? `<details><summary class="note" style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">Earlier notes (${earlier.length})</summary>${earlier.map(n => `<div class="notecard"><p>${esc(n.body)}</p><span>${esc(who(n.email))} · week ${n.week}</span></div>`).join('')}</details>` : '');
+    return;
+  }
+  const mine = notes.filter(n => n.email === me).sort((a, b) => a.week - b.week);
+  $('#noteBody').innerHTML = `<p class="note" style="margin:0 0 10px">She sees each note when its week arrives.</p>` + (mine.length ? `<ul class="mynotes">${mine.map(n => `<li><b>Week ${n.week}</b><span>${n.week <= cur ? 'delivered' : 'arrives ' + esc(fmt(new Date(g.lmp + n.week * 7 * DAY), {month:'short', day:'numeric'}))}</span><span class="note" style="flex-basis:100%">${esc(n.body.length > 90 ? n.body.slice(0, 89) + '…' : n.body)}</span><button class="link delnote" data-id="${esc(n.id)}">Delete</button></li>`).join('')}</ul>` : '');
+  const sel = $('#nt-week'), keep = sel.value;
+  sel.innerHTML = Array.from({length: Math.max(0, 42 - Math.max(cur, 1) + 1)}, (_, i) => Math.max(cur, 1) + i).map(w => `<option value="${w}">Week ${w}${w === cur ? ' (this week)' : g ? ' · ' + esc(fmt(new Date(g.lmp + w * 7 * DAY), {month:'short', day:'numeric'})) : ''}</option>`).join('');
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  $('#noteSum').textContent = 'Leave ' + (S && S.mom ? S.mom : 'her') + ' a note';
+}
+$('#noteForm').addEventListener('submit', async e => {
+  e.preventDefault(); const body = $('#nt-body').value.trim(), week = Number($('#nt-week').value); if (!body || !week) return;
+  const { error } = await sb.from('notes').insert({ week, body });
+  if (error) flash('Could not save the note'); else { $('#nt-body').value = ''; $('#noteBox').open = false; flash('Saved for week ' + week); reload(); }
+});
+$('#noteBody').addEventListener('click', async e => {
+  const d = e.target.closest('.delnote'); if (!d) return;
+  if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again'; return; }
+  const { error } = await sb.from('notes').delete().eq('id', d.dataset.id); if (error) flash('Could not delete'); else reload();
+});
+
+// ---------- Birth day ----------
+function poolResults(){
+  if (!S || !S.born) return [];
+  const bornOz = S.birth_lb != null ? S.birth_lb * 16 + (S.birth_oz || 0) : null;
+  return guesses.map(x => {
+    const days = Math.abs(Math.round((pd(x.date) - pd(S.born)) / DAY)), oz = bornOz != null ? Math.abs((x.lb * 16 + (x.oz || 0)) - bornOz) : null;
+    return { ...x, days, oz };
+  }).sort((a, b) => a.days - b.days || (a.oz ?? 0) - (b.oz ?? 0));
+}
+async function renderBorn(){
+  const card = $('#bornCard'), born = !!(S && S.born);
+  card.hidden = !born; $('#bornBand').hidden = !born; if (!born) return;
+  const name = S.baby_name || S.nick || 'Baby';
+  $('#bornName').textContent = name;
+  $('#bornCap').textContent = name;
+  const facts = [['Born', fmt(pd(S.born), {month:'long', day:'numeric'})]];
+  if (S.birth_time) facts.push(['Time', S.birth_time]);
+  if (S.birth_lb != null) facts.push(['Weight', S.birth_lb + ' lb ' + (S.birth_oz || 0) + ' oz']);
+  if (S.birth_len) facts.push(['Length', S.birth_len + ' in']);
+  $('#bornFacts').innerHTML = facts.map(([l, v]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+  const r = poolResults();
+  $('#poolWin').innerHTML = r.length ? `<p class="note" style="margin:0;font-weight:700">Baby pool</p><p style="margin:4px 0 0;font-size:18px"><b>${esc(who(r[0].email) === 'You' ? 'You win' : who(r[0].email) + ' wins')}</b> · off by ${r[0].days} day${r[0].days === 1 ? '' : 's'}${r[0].oz != null ? ' and ' + r[0].oz + ' oz' : ''}</p>${r.length > 1 ? `<ol>${r.slice(1, 4).map(x => `<li>${esc(who(x.email))} · ${x.days} day${x.days === 1 ? '' : 's'}${x.oz != null ? ', ' + x.oz + ' oz' : ''}</li>`).join('')}</ol>` : ''}` : '';
+  $('#bornBtn').hidden = !isAdmin(); $('#bornBtn').textContent = S.birth_photo ? 'Change photo' : 'Add photo';
+  const k = `bc:born:${me}`; if (!store.get(k)) { store.set(k, '1'); confetti(); }
+  const ph = $('#bornPh');
+  if (!S.birth_photo) { ph.innerHTML = '<span>Baby\'s first photo goes here</span>'; ph.dataset.path = ''; return; }
+  if (ph.dataset.path === S.birth_photo) return;
+  ph.dataset.path = S.birth_photo;
+  const url = await photoUrl(S.birth_photo);
+  if (ph.dataset.path === S.birth_photo && /^(https:|blob:|data:image)/.test(url)) ph.innerHTML = `<img src="${esc(url)}" alt="${esc(name)}">`;
+}
+$('#bornIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !S) return;
+  flash('Uploading…');
+  try {
+    const blob = await shrink(f), path = `birth/${Date.now()}.jpg`, old = S.birth_photo;
+    const up = await sb.storage.from('bump').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const r = await sb.from('settings').update({ birth_photo: path }).eq('id', 1); if (r.error) throw r.error;
+    if (old) sb.storage.from('bump').remove([old]);
+    flash('Photo added'); reload();
+  } catch (err) { flash('Could not upload that photo'); }
+});
+
+$('#greet').addEventListener('click', e => { const j = e.target.closest('.jump'); if (!j) return; e.preventDefault(); $('#crewSec').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+// ---------- Auto refresh ----------
+let lastDay = ymd(now());
+const tick = () => { const d = ymd(now()); if (d !== lastDay) { lastDay = d; viewWk = null; statWk = null; $('#p-date').value = d; render(); } };
+setInterval(tick, 60000);
+setInterval(() => { if (!document.hidden && role) loadAll(); }, 5 * 60000); // safety net if the live connection dropped
+document.addEventListener('visibilitychange', () => { if (!document.hidden && role) { tick(); loadAll(); } });
+
+// ---------- Install ----------
+let deferred = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!standalone) {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#installBox').hidden = false;
+  $('#installHow').textContent = ios ? 'In Safari, tap the Share button, then "Add to Home Screen."' : 'Use your browser menu and choose "Install app" or "Add to Home screen."';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
+$('#installBtn').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+// ---------- Start ----------
+const CFG = window.BUMP_CONFIG || {};
+if (!CFG.url || !CFG.key || /YOUR-/.test(CFG.url + CFG.key) || !window.supabase) { show('#unconfigured'); }
+else {
+  sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  route();
+  sb.auth.getSession().then(({ data }) => onSession(data.session));
+  sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => onSession(session), 0); });
+}
+}

@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#42584b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bump Crew">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Bump Crew</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IM+Fell+English:ital@0;1&family=Nunito:wght@600;800;900&family=Nunito+Sans:opsz,wght@6..12,300;6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceee9,#151917);--card:light-dark(#fafaf7,#1f2420);--ink:light-dark(#262a26,#e6e8e2);--soft:light-dark(#5f675f,#a7afa7);--rose:light-dark(#42584b,#a6bfae);--lilac:light-dark(#dfe3dc,#2a312c);--sun:#c3a468;--line:light-dark(#d5dad2,#343c36);--serif:'IM Fell English',Georgia,'Times New Roman',serif;--hand:'Caveat','Bradley Hand',cursive}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.08;letter-spacing:-.005em;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.sub{color:var(--soft);margin:0 0 20px}
+.card{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 1px 0 var(--line),0 12px 30px -20px rgba(25,35,28,.35)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 12px}
+textarea{min-height:84px;resize:vertical}
+select{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2342584b' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;text-align:left;line-height:1.5}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-datetime-edit{padding:0}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 4px}
+.btn{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--rose);color:var(--card);font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--lilac);color:var(--ink)}
+.btn:disabled{opacity:.6;cursor:default}
+.link{border:0;background:none;color:var(--soft);cursor:pointer;min-height:44px;padding:0 6px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.note{font-size:13px;color:var(--soft)}
+.err{color:var(--rose);font-weight:700;min-height:1.4em;margin:8px 0 0}
+[hidden]{display:none!important}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:480px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.greet{margin:12px 0 0;font-size:18px;max-width:62ch;font-family:var(--serif);font-style:italic}
+.greet b{color:var(--rose);font-style:normal}
+.nextup{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin:12px 0 0;padding:8px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--sun);font-size:15px}
+.nextup b{font-size:17px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;background:var(--lilac);color:var(--ink);border:1.5px solid var(--sun)}
+.badge.next{background:none;border:1.5px dashed var(--line);color:var(--soft);font-weight:700}
+.stackcol{display:grid;gap:18px}
+.petcard{background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--sun) 12%,var(--card)))}
+.petrow{display:flex;gap:6px;margin-bottom:6px;color:var(--rose)}
+.petrow svg{width:40px;height:40px}
+.petfun{margin:0;font:italic 19px/1.4 var(--serif)}
+.numgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.numgrid .stat b{font-size:24px}
+.numgrid .stat small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.wbw .weekhead{margin-bottom:12px}.wbw h2{margin:0}
+.wgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:820px){.wgrid{grid-template-columns:minmax(0,1fr)}}
+a.pill{color:inherit;text-decoration:none}
+.numbody{flex:1;min-width:0}
+.addpick{margin-top:6px}.addpick summary{cursor:pointer;font-weight:700;color:var(--rose);min-height:40px;display:flex;align-items:center}
+.pick .tag.crew{background:color-mix(in srgb,var(--sun) 30%,var(--card))}
+.pick .rmpick{min-height:30px;font-size:13px}
+.pick .tag{margin-left:8px}
+#sTitle,#numTitle,#phaseTitle,#photoTitle{font-family:'Nunito Sans',system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+.wbw .stepper output{display:none}
+.wbw .stepper button{background:var(--lilac)}
+.chihead{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.chinum{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:14px;background:#262a26;color:#eceee9;font:700 26px/1 'Nunito Sans',system-ui,sans-serif}
+.chihead h3{font-family:'Nunito Sans',system-ui,sans-serif;font-weight:700;margin:0}
+.chilist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.chilist li{display:grid;gap:2px}
+.chilist b{font-size:17px}
+.chilist .team{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--soft)}
+.chilist .team i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chilist p{margin:0;font-size:15px}
+.bornband{padding-bottom:0;background:var(--card)}
+.borncard{margin-bottom:0!important;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,40px);align-items:center;margin-bottom:22px;background:linear-gradient(150deg,var(--card),color-mix(in srgb,var(--sun) 18%,var(--card)))}
+.bornpol{transform:rotate(2deg)}
+.bornname{font-size:clamp(40px,7vw,64px);margin:4px 0 12px}
+.bornfacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;font-size:17px}
+@media(max-width:700px){.bornfacts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bornfacts b{display:block;font-size:22px}
+.bornfacts span{color:var(--soft);font-size:13px;font-weight:700}
+.poolwin{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.poolwin ol{margin:6px 0 0;padding-left:20px}
+@media(max-width:560px){.borncard{grid-template-columns:minmax(0,1fr)}}
+.envs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.env{position:relative;width:140px;height:108px;border-radius:6px;background:#efe9da;box-shadow:0 8px 16px -12px rgba(20,28,22,.6);overflow:hidden;display:grid;align-content:end;padding:8px 10px;color:#2f3a33}
+.env::before{content:"";position:absolute;left:0;right:0;top:0;height:44px;background:#e4dcc7;clip-path:polygon(0 0,100% 0,50% 100%)}
+.env::after{content:"";position:absolute;left:50%;top:34px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--rose)}
+.env span{position:relative;font:600 18px/1.05 var(--hand)}
+.letter{border-top:1px solid var(--line);padding:12px 0}
+.letter p{margin:6px 0 0;white-space:pre-wrap;font:17px/1.55 var(--serif)}
+.letter .meta{font-size:13px;color:var(--soft);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.notecard{border-left:3px solid var(--sun);padding:6px 0 6px 14px;margin:0 0 12px}
+.notecard p{margin:0;white-space:pre-wrap;font:italic 19px/1.45 var(--serif)}
+.notecard span{display:block;margin-top:6px;font:600 20px var(--hand);color:var(--rose)}
+.mynotes{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.mynotes li{font-size:15px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.mynotes b{white-space:nowrap}
+.devlead{margin:0 0 10px;font:italic 19px/1.4 var(--serif)}
+.devtags{display:flex;flex-wrap:wrap;gap:6px}
+.devtags span{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--lilac);border:1.5px solid var(--line)}
+.devlist{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.devlist li{position:relative;padding-left:22px}
+.devlist li::before{content:"";position:absolute;left:3px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--sun)}
+.systems{display:grid;gap:6px}
+.systems details{border-bottom:1px solid var(--line);padding:4px 0}
+.systems summary{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;cursor:pointer;list-style:none}
+.systems summary::-webkit-details-marker{display:none}
+.systems summary b{font-size:15px}
+.strack{position:relative;height:8px;border-radius:4px;background:var(--lilac)}
+.strack i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--rose) 35%,var(--lilac))}
+.strack u{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--card);border:2px solid var(--line)}
+.strack u.on{background:var(--rose);border-color:var(--rose)}
+.systems .cnt{font-size:13px;color:var(--soft);font-weight:700;white-space:nowrap}
+.systems ul{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:6px}
+.systems li{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;font-size:15px}
+.systems li span{color:var(--soft);font-weight:700;white-space:nowrap}
+.systems li.done{color:var(--ink)}.systems li.todo{color:var(--soft)}
+.systems li.done span::before{content:"\2713  ";color:var(--rose)}
+.systems .next{font-size:13px;color:var(--soft);grid-column:1/-1;margin-top:-4px}
+@media(max-width:520px){.systems summary{grid-template-columns:minmax(0,1fr) auto}.systems summary .strack{grid-column:1/-1;grid-row:2}}
+.numcard{display:flex;gap:18px;align-items:flex-start}
+.bignum{flex:none;font:300 64px/0.9 'Nunito Sans',system-ui,sans-serif;color:var(--rose);min-width:1.3em;text-align:center}
+.pick{margin:0 0 12px}.pick b{display:block;font-size:17px}.pick .by{display:block;color:var(--soft);font-size:14px}
+.pick a{display:inline-flex;align-items:center;min-height:36px;font-weight:700;color:var(--rose)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;background:var(--lilac);color:var(--ink);vertical-align:2px}
+.photo{margin-top:18px}
+.photohead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.upl{display:inline-flex;align-items:center;font-size:15px;margin:0}
+.photobox img{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:16px;background:var(--lilac)}
+.photobox .cap{font-size:13px;color:var(--soft);margin-top:6px}
+.tracks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.tracks li a{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.08);color:inherit;text-decoration:none}
+.tracks li a:hover{background:rgba(255,255,255,.16)}
+.tracks li.soon a{background:none;border:1.5px dashed rgba(255,255,255,.3)}
+.tracks .wn{flex:none;font:600 20px 'Nunito Sans',system-ui,sans-serif;color:var(--sun);min-width:1.6em;text-align:right}
+.tracks .tt{font-weight:700;line-height:1.25}.tracks .ar{display:block;font-size:13px;opacity:.7;font-weight:400}
+.reacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.reacts button{min-height:34px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:15px;cursor:pointer}
+.reacts button.on{border-color:var(--rose);background:var(--lilac)}
+.reacts button span{font-size:13px;font-weight:700;margin-left:4px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* sign-in */
+.gate{min-height:100svh;display:grid;place-items:center;padding:24px 16px}
+.gate .card{width:min(440px,100%)}
+.gate .mark{width:72px;height:72px;border-radius:20px;display:block;margin-bottom:16px}
+.code{letter-spacing:.3em;font-size:22px;text-align:center;font-weight:700}
+
+/* header + hero */
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.top h1 span{color:var(--rose)}
+.pill{display:inline-block;background:var(--lilac);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center;margin-top:24px}
+.ring{position:relative;max-width:420px;width:100%;aspect-ratio:1;margin:0 auto}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .big{font:300 clamp(56px,10vw,92px)/1 'Nunito Sans',system-ui,sans-serif;letter-spacing:-.02em;color:var(--rose)}
+.ring .big small{font-size:.45em;color:var(--ink)}
+.ring .left{font-weight:700;margin-top:6px}
+.size{display:grid;gap:16px}
+.fruit{display:flex;gap:18px;align-items:center}
+.fruit h3{font-size:clamp(24px,3vw,30px)}
+.tape{position:relative;height:72px;margin-top:-4px}.tape svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.alts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.alts div{border:1.5px dashed var(--line);border-radius:16px;padding:10px 14px}
+.alts b{display:block;font:800 17px/1.25 Nunito,sans-serif}
+@media(max-width:1000px) and (min-width:721px),(max-width:520px){.alts{grid-template-columns:minmax(0,1fr);gap:0;border:1.5px dashed var(--line);border-radius:16px;padding:2px 14px}
+.alts div{border:0;border-radius:0;padding:10px 0;display:flex;gap:12px;align-items:baseline;justify-content:space-between}.alts div+div{border-top:1px solid var(--line)}.alts b{text-align:right}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--lilac);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:800 22px/1.1 Nunito,sans-serif;white-space:nowrap}
+.tri{display:grid;grid-template-columns:13fr 14fr 13fr;gap:4px;margin-top:4px}
+.tri div{height:12px;background:var(--lilac);border-radius:6px;overflow:hidden}
+.tri i{display:block;height:100%;background:var(--rose);width:0}
+.trilab{display:grid;grid-template-columns:13fr 14fr 13fr;gap:4px;font-size:13px;color:var(--soft)}
+.setup{max-width:620px;margin:24px auto 0}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.ring{max-width:320px}}
+
+/* week */
+.weekhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.stepper{display:flex;gap:8px;align-items:center}
+.stepper button{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-weight:900;font-size:20px;cursor:pointer}
+.stepper button:disabled{opacity:.4}
+.stepper output{font:800 18px Nunito,sans-serif;min-width:96px;text-align:center}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.card h3{font-size:22px;margin-bottom:8px}
+.help{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.help li label{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:16px;margin:0;cursor:pointer;min-height:32px}
+.help input{flex:none;width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--rose)}
+.help input:checked+span{text-decoration:line-through;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.tabs button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:700;font-size:14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--rose);border-color:var(--rose);color:var(--card)}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+/* milestones, feed, pool, crew */
+.miles{list-style:none;margin:0;padding:0}
+.miles li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.miles time{font-weight:700;white-space:nowrap;color:var(--soft)}
+.miles .done{opacity:.55}.miles .now time{color:var(--rose)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.kind{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--lilac)}
+.post{display:grid;gap:12px}
+.feed{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px}
+.feed li{background:var(--bg);border-radius:18px;padding:14px 16px}
+.feed .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--soft)}
+.feed .meta .link{margin-left:auto;min-height:32px}
+.feed p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.row3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.pool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;align-items:start}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft)}
+td.n{white-space:nowrap}
+.crew{list-style:none;margin:0;padding:0}
+.crew li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.crew .who{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.crew .who b{font-size:17px}
+.crew .ctl{display:flex;gap:6px;align-items:center;margin-left:auto}
+.crew .you{min-width:76px;text-align:center;font-size:14px;color:var(--soft)}
+@media(max-width:600px){.crew .ctl{margin-left:0}}
+.crew .e{flex-basis:100%;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.crew .rm{min-width:76px}
+.crew select{width:auto;min-height:40px;padding:6px 36px 6px 12px;font-size:15px;background-position:right 12px center}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+@media(max-width:820px){.split,.pool{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row3 .btn{grid-column:1/-1}
+  table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--soft);font-size:13px}}
+
+/* app shell */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+main#app{position:relative;z-index:1;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.kicker{margin:0 0 6px;font:700 13px 'Nunito Sans',sans-serif;letter-spacing:.02em;color:var(--soft)}
+.homehead{position:relative;overflow:hidden;padding:clamp(24px,4vw,48px) max(5vw,16px) 120px;background:linear-gradient(180deg,var(--card) 0%,var(--bg) 100%)}
+.forest{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px;pointer-events:none}
+.hh{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.homehead h1{font-size:clamp(38px,6vw,60px)}
+.homehead h1 .amp{font-family:var(--hand);font-size:.85em;color:var(--sun)}
+.polaroid{margin:0;width:clamp(150px,30vw,240px);background:#fbfaf6;padding:10px 10px 0;border-radius:4px;box-shadow:0 18px 30px -18px rgba(20,28,22,.55),0 2px 6px rgba(20,28,22,.12);transform:rotate(-3deg);position:relative}
+.polaroid .ph{aspect-ratio:1/1;background:#d9ddd5;display:grid;place-items:center;text-align:center;color:#5f675f;font-size:14px;padding:10px;overflow:hidden}
+.polaroid .ph img{width:100%;height:100%;object-fit:cover;filter:grayscale(.2) sepia(.06) contrast(1.02)}
+.polaroid figcaption{font:600 24px/1 var(--hand);color:#2f3a33;text-align:center;padding:10px 4px 12px}
+.polaroid .chg{position:absolute;right:-10px;top:-12px;margin:0;font-size:13px;font-weight:700;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;transform:rotate(3deg);box-shadow:0 4px 10px -4px rgba(20,28,22,.3)}
+@media(max-width:560px){.hh{grid-template-columns:minmax(0,1fr)}.polaroid{width:min(46vw,180px);justify-self:start;margin:10px 0 0 4px}}
+.pagehead{padding-bottom:18px}.ptitle{font-size:clamp(36px,6vw,52px)}
+.screen{position:relative}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px max(env(safe-area-inset-left),4px) calc(6px + env(safe-area-inset-bottom)) max(env(safe-area-inset-right),4px)}
+.tabbar a{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;color:var(--soft);text-decoration:none;font-size:11.5px;font-weight:700;border-radius:14px}
+.tabbar a[aria-current=page]{color:var(--rose)}
+.tabbar a[aria-current=page] svg{stroke-width:2.2}
+.tabbar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .dot{position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--sun);border:2px solid var(--card)}
+@media(min-width:900px){.tabbar{left:50%;right:auto;transform:translateX(-50%);width:620px;bottom:16px;border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 16px 30px -18px rgba(20,28,22,.45)}}
+.row4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+@media(max-width:700px){.row4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row4 .btn{grid-column:1/-1}}
+.seg{display:flex;gap:4px;padding:4px;background:var(--lilac);border-radius:999px;margin:0 0 18px;overflow-x:auto}
+.seg button{flex:1 0 auto;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:none;font-weight:700;font-size:15px;cursor:pointer;color:var(--soft)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(20,28,22,.12)}
+.addrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:14px;padding:16px}
+#todoForm.addrow{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:600px){.addrow,#todoForm.addrow{grid-template-columns:minmax(0,1fr)}}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.items li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 1px 0 var(--line)}
+.items .main{flex:1 1 220px;min-width:0}
+.items .main b{display:block;font-size:17px;overflow-wrap:anywhere}
+.items .main .nm{font:400 26px/1.1 var(--serif)}
+.items .main span{font-size:13px;color:var(--soft)}
+.items .main a{color:var(--rose);font-weight:700}
+.items .acts{display:flex;gap:6px;align-items:center;margin-left:auto}
+.items .chk{flex:none;width:24px;height:24px;min-height:0;accent-color:var(--rose)}
+.items li.done .main b{text-decoration:line-through;color:var(--soft)}
+.pillbtn{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:700;font-size:14px;cursor:pointer}
+.pillbtn.on{background:var(--lilac);border-color:var(--rose)}
+.claim{font-size:14px;font-weight:700;color:var(--rose)}
+.empty{padding:18px;text-align:center;color:var(--soft);background:none!important;box-shadow:none!important;border:1.5px dashed var(--line)}
+.timeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:18px 14px}
+.timeline li button{display:block;width:100%;border:0;padding:8px 8px 0;background:#fbfaf6;border-radius:4px;cursor:pointer;box-shadow:0 12px 22px -16px rgba(20,28,22,.55),0 1px 3px rgba(20,28,22,.12);transition:transform .2s}
+.timeline li:nth-child(odd) button{transform:rotate(-1.2deg)}.timeline li:nth-child(even) button{transform:rotate(1deg)}
+.timeline li button:hover{transform:rotate(0) scale(1.02)}
+.timeline img,.timeline .noimg{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#d9ddd5;filter:grayscale(.2)}
+.timeline .cap{display:block;font:600 22px/1 var(--hand);color:#2f3a33;padding:8px 2px 10px;text-align:center}
+.timeline .todo button{background:none;border:1.5px dashed var(--line);box-shadow:none;transform:none}
+.timeline .todo .noimg{background:none;display:grid;place-items:center;color:var(--soft);font-size:14px}
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(16,20,17,.88);display:grid;place-items:center;padding:24px}
+.lightbox figure{margin:0;max-width:min(92vw,720px);text-align:center}
+.lightbox img{max-width:100%;max-height:78vh;border-radius:6px}
+.lightbox figcaption{font:600 28px var(--hand);color:#eceee9;margin-top:10px}
+.lbx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px;cursor:pointer}
+.toggles{border:0;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.toggles legend{font-weight:800;margin-bottom:6px;padding:0}
+.toggles label{display:flex;gap:12px;align-items:center;font-weight:400;font-size:16px;min-height:40px;margin:0;cursor:pointer}
+.toggles input{flex:none;width:22px;height:22px;min-height:0;accent-color:var(--rose)}
+.toggles input:disabled+span{color:var(--soft)}
+a.nextup{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- Shown when config.js still has placeholder values -->
+<div class="gate" id="unconfigured" hidden><div class="card">
+  <img class="mark" src="icons/icon-192.png" alt="">
+  <h2>Almost there</h2>
+  <p>This copy of Bump Crew isn't connected to a database yet. Put your Supabase project URL and key in <b>config.js</b>, then reload. SETUP.md walks through it.</p>
+</div></div>
+
+<!-- Sign in -->
+<div class="gate" id="gate" hidden><div class="card">
+  <img class="mark" src="icons/icon-192.png" alt="">
+  <h2>The Bump Crew</h2>
+  <p class="sub">Enter the email you were invited with and we'll send you a code.</p>
+  <form id="emailForm" class="post">
+    <div><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="email" inputmode="email" required></div>
+    <button class="btn" id="emailBtn">Send my code</button>
+  </form>
+  <form id="codeForm" class="post" hidden>
+    <p style="margin:0">We sent a code to <b id="sentTo"></b>. It can take a minute; check spam too.</p>
+    <div><label for="l-code">Code</label><input id="l-code" class="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></div>
+    <button class="btn" id="codeBtn">Sign in</button>
+    <button type="button" class="link" id="backBtn">Use a different email</button>
+  </form>
+  <p class="err" id="gateErr" role="alert"></p>
+</div></div>
+
+<!-- Signed in but not on the list -->
+<div class="gate" id="denied" hidden><div class="card">
+  <h2>You're not on the crew list</h2>
+  <p class="sub">Ask whoever invited you to add <b id="deniedEmail"></b>, then try again.</p>
+  <button class="btn ghost" id="deniedOut">Sign out</button>
+</div></div>
+
+<main id="app" hidden>
+<section class="screen" id="scr-home">
+<div class="band bornband" id="bornBand" hidden><div class="wrap">
+  <div class="card borncard" id="bornCard" hidden>
+    <figure class="polaroid bornpol"><div class="ph" id="bornPh"><span>Baby's first photo goes here</span></div><figcaption id="bornCap"></figcaption><label class="chg" for="bornIn" id="bornBtn" hidden>Add photo</label><input type="file" id="bornIn" accept="image/*" hidden></figure>
+    <div><p class="kicker" style="margin:0">Welcome to the world</p><h2 class="bornname" id="bornName"></h2><div class="bornfacts" id="bornFacts"></div><div class="poolwin" id="poolWin"></div></div>
+  </div>
+</div></div>
+<header class="homehead">
+  <svg class="forest" id="forest" aria-hidden="true"></svg>
+  <div class="wrap hh">
+    <figure class="polaroid" id="couple" hidden>
+      <div class="ph" id="couplePh"></div>
+      <figcaption id="coupleCap"></figcaption>
+      <label class="chg" for="coupleIn" id="coupleBtn" hidden>Change photo</label><input type="file" id="coupleIn" accept="image/*" hidden>
+    </figure>
+    <div class="htext">
+      <p class="kicker">The Bump Crew</p>
+      <h1 id="title">The Bump Crew</h1>
+      <p class="sub" id="tagline" style="margin:8px 0 0"></p>
+      <p class="greet" id="greet" hidden></p>
+      <a class="nextup" id="nextUp" href="#updates" hidden></a>
+      <p style="margin:12px 0 0"><a class="pill" id="status" role="status" href="#stats">Loading…</a></p>
+    </div>
+  </div>
+</header>
+<div class="band" style="padding-top:12px"><div class="wrap">
+  <div class="card setup" id="waiting" hidden><h2>Almost ready</h2><p class="sub" style="margin:0">An admin needs to enter the due date before the countdown starts.</p></div>
+
+  <form class="card setup" id="setup" hidden>
+    <h2>Set up the countdown</h2>
+    <p class="sub">Only the due date is required.</p>
+    <div class="grid2">
+      <div><label for="s-mom">Mom-to-be</label><input id="s-mom" maxlength="40" autocomplete="off"></div>
+      <div><label for="s-partner">Partner</label><input id="s-partner" maxlength="40" autocomplete="off"></div>
+      <div><label for="s-due">Due date</label><input id="s-due" type="date" required></div>
+      <div><label for="s-lmp">Or: first day of last period</label><input id="s-lmp" type="date" data-due="s-due"><span class="note">Fills in the due date for you.</span></div>
+      <div><label for="s-nick">Baby's nickname</label><input id="s-nick" maxlength="40" autocomplete="off" placeholder="Peanut, Bean…"></div>
+      <div style="grid-column:1/-1"><label for="s-pets">Fur siblings (optional)</label><input id="s-pets" maxlength="200" autocomplete="off" placeholder="Duncan (dog), Stan (cat), Leo (cat)"></div>
+    </div>
+    <p style="margin:16px 0 0"><button class="btn">Start the countdown</button></p>
+  </form>
+  <div class="badges" id="badges" hidden></div>
+</div></div>
+<section class="band" id="weekSec" hidden style="background:var(--lilac)"><div class="wrap">
+  <div class="weekhead"><div><h2 id="phaseTitle">This week</h2><p class="sub" style="margin:0" id="phaseFeel"></p></div>
+  <div class="stepper"><button id="prev" aria-label="Previous week">‹</button><output id="wkLabel"></output><button id="next" aria-label="Next week">›</button></div></div>
+  <div class="cols">
+    <div class="card support"><h3 id="supTitle">How can I support her this week?</h3>
+      <div class="tabs" role="tablist" aria-label="Whose ideas"><button role="tab" id="tabPartner" data-for="partner"></button><button role="tab" id="tabCrew" data-for="crew">Family &amp; friends</button></div>
+      <ul class="help" id="help"></ul>
+      <p class="note" style="margin:12px 0 0" id="supNote">Only you see your checkmarks.</p></div>
+    <div class="stackcol">
+      <div class="card petcard" id="petCard" hidden><div class="petrow" id="petIcons" aria-hidden="true"></div><h3 id="petTitle">The fur siblings this week</h3><p class="petfun" id="petFun"></p><p class="note" style="margin:10px 0 2px;font-weight:700">Getting them ready</p><p id="petTip" style="margin:0"></p></div>
+      <div class="card numcard"><div class="bignum" id="numBig">5</div><div class="numbody"><h3 id="numTitle">This week's number</h3><div id="numBody"></div><div id="picks"></div>
+        <details class="addpick"><summary id="pickSum">Know a song with 5 in the title? Add it</summary>
+          <form id="pickForm" class="post" style="margin-top:10px"><div><label for="pk-title">Song title</label><input id="pk-title" maxlength="100" required autocomplete="off"></div><div><label for="pk-artist">Artist</label><input id="pk-artist" maxlength="100" required autocomplete="off"></div><button class="btn">Add my pick</button></form>
+        </details></div></div>
+      <div class="card chicard" id="chiCard"><div class="chihead"><span class="chinum" id="chiNum">5</span><div><p class="kicker" style="margin:0">This week in Chicago sports</p><h3 id="chiTitle">Who made #5 famous</h3></div></div><ul class="chilist" id="chiList"></ul></div>
+    </div>
+  </div>
+  <div class="card photo" id="photoCard">
+    <div class="photohead"><h3 id="photoTitle">Bump photo of the week</h3><label class="btn ghost upl" for="photoIn">Add a photo</label><input type="file" id="photoIn" accept="image/*" hidden></div>
+    <div id="photoBox" class="photobox"><p class="note" style="margin:0">No photo yet this week.</p></div>
+  </div>
+  <p style="margin:16px 0 0"><button class="btn ghost" id="todayBtn" hidden>Back to this week</button></p>
+</div></section>
+<section class="band" id="crewSec" hidden><div class="wrap"><h2 style="margin-bottom:16px">From the crew</h2><div class="cols">
+  <div class="card" id="letterCard"><h3>Letters to the baby</h3><p class="note" id="letterNote" style="margin:0 0 12px"></p>
+    <div class="envs" id="envs"></div><div id="letterList"></div>
+    <details class="addpick" id="letterBox"><summary id="letterSum">Write a letter</summary>
+      <form id="letterForm" class="post" style="margin-top:10px"><label for="lt-body" class="note" style="font-weight:600">Dear baby,</label><textarea id="lt-body" maxlength="5000" required rows="7"></textarea><p style="margin:0;display:flex;gap:10px;align-items:center"><button class="btn" id="ltBtn">Seal it</button><button type="button" class="link" id="ltCancel" hidden>Cancel editing</button></p></form>
+    </details></div>
+  <div class="card" id="noteCard"><h3 id="noteTitle">Notes for mom</h3><div id="noteBody"></div>
+    <details class="addpick" id="noteBox"><summary id="noteSum">Leave her a note</summary>
+      <form id="noteForm" class="post" style="margin-top:10px"><div><label for="nt-week">Show it to her in</label><select id="nt-week"></select></div><div><label for="nt-body">Note</label><textarea id="nt-body" maxlength="1000" required rows="4"></textarea></div><button class="btn">Save note</button></form>
+    </details></div>
+</div></div></section>
+
+<section class="band" id="musicSec" hidden style="background:#262a26;color:#eceee9"><div class="wrap">
+  <h2>The Bump Crew soundtrack</h2><p class="sub" style="color:inherit;opacity:.75">A song for every week so far.</p>
+  <ol class="tracks" id="tracks"></ol>
+  <p style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="btn" id="plLink" href="https://open.spotify.com/playlist/4EisdajSKWSJB0brMCFogd" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;background:#c3a468;color:#262a26">Laura &amp; Ellie's era: Yeahhh Becky ›</a><button class="btn" id="copyList">Copy the list</button> <span class="note" id="copyMsg" style="color:inherit;opacity:.75"></span></p>
+</div></section>
+</section>
+
+<section class="screen" id="scr-stats" hidden>
+<header class="band pagehead"><div class="wrap"><h1 class="ptitle">Stats</h1></div></header>
+<div class="band" style="padding-top:8px"><div class="wrap" style="display:grid;gap:22px">
+  <div class="hero" id="hero" hidden>
+    <div class="ring" aria-label="Pregnancy progress">
+      <svg viewBox="0 0 320 320" id="ringsvg" aria-hidden="true"></svg>
+      <div class="mid"><div class="big" id="wk"></div><div class="left" id="left"></div></div>
+    </div>
+    <div class="size">
+      <div class="numgrid" id="numgrid"></div>
+      <div><div class="tri" id="tri"><div><i></i></div><div><i></i></div><div><i></i></div></div>
+      <div class="trilab"><span>1st trimester</span><span>2nd</span><span>3rd</span></div></div>
+    </div>
+  </div>
+  <div class="card wbw" id="wbw" hidden>
+    <div class="weekhead"><div><p class="kicker" id="sKick">This week</p><h2 id="sTitle">Week 5</h2></div>
+    <div class="stepper"><button id="sPrev" aria-label="Previous week">‹</button><output id="sLabel"></output><button id="sNext" aria-label="Next week">›</button></div></div>
+    <div class="wgrid">
+      <div class="size">
+        <div class="fruit"><div><div class="note" id="sizeLead">Baby is about the size of</div><h3 id="fruit"></h3></div></div>
+        <div class="tape" aria-hidden="true"><svg id="tapesvg"></svg></div>
+        <div class="stats"><div class="stat"><span class="note">Length</span><b id="len">–</b></div><div class="stat"><span class="note">Weight</span><b id="wt">–</b></div></div>
+        <div class="alts"><div><span class="note">Animal</span><b id="altA"></b></div><div><span class="note">Around the house</span><b id="altH"></b></div><div><span class="note">Sports</span><b id="altS"></b></div></div>
+      </div>
+      <div><h3>What's happening with baby</h3><p id="devNote" class="devlead" hidden></p>
+        <div class="devtags" id="devTags"></div>
+        <p class="note" style="margin:14px 0 4px;font-weight:700">Developing now</p><ul class="devlist" id="devList"></ul>
+        <p class="note" style="margin:0">Typical averages. Her care team has the real numbers.</p>
+        <p style="margin:14px 0 0"><button class="btn ghost" id="sToday" hidden>Back to this week</button></p></div>
+    </div>
+  </div>
+  <div class="card" id="sysCard" hidden><h3>Body systems</h3><p class="sub" id="sysSub" style="margin:0 0 10px"></p><div class="systems" id="systems"></div></div>
+  <div class="card" id="mileCard" hidden><h3>Typical milestones</h3><p class="sub" style="margin:0 0 6px">Approximate timing.</p><ul class="miles" id="miles"></ul></div>
+</div></div>
+</section>
+
+<section class="screen" id="scr-updates" hidden>
+<header class="band pagehead"><div class="wrap"><h1 class="ptitle">Updates</h1></div></header>
+<section class="band" id="feedSec" style="background:var(--card)"><div class="wrap" style="max-width:780px">
+  <form class="post" id="postForm">
+    <label for="p-text" class="note" style="font-weight:600">What's new?</label>
+    <textarea id="p-text" required maxlength="1000" placeholder="She felt the first kick tonight!"></textarea>
+    <div class="row4">
+      <div><label for="p-kind">Type</label><select id="p-kind"><option value="update">Update</option><option value="appt">Appointment</option><option value="first">First!</option><option value="craving">Craving</option></select></div>
+      <div><label for="p-date">Date</label><input id="p-date" type="date" required></div>
+      <div><label for="p-notify">Notify</label><select id="p-notify"><option value="everyone">Everyone</option><option value="parents" id="p-notify-parents">Just the parents</option><option value="none">No one</option></select></div>
+      <button class="btn">Post</button>
+    </div>
+  </form>
+  <ul class="feed" id="feed"></ul>
+</div></section>
+<section class="band" id="planSec" hidden><div class="wrap" style="max-width:780px">
+  <div><h2>Coming up</h2><ul class="miles" id="upcoming"></ul></div>
+</div></section>
+</section>
+
+<section class="screen" id="scr-photos" hidden>
+<header class="band pagehead"><div class="wrap"><h1 class="ptitle">Photo timeline</h1></div></header>
+<div class="band" style="padding-top:8px"><div class="wrap">
+  <p style="margin:0 0 18px"><label class="btn upl" for="tlIn" id="tlBtn">Add this week's photo</label><input type="file" id="tlIn" accept="image/*" hidden></p>
+  <ol class="timeline" id="timeline"></ol>
+</div></div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo"><button class="lbx" id="lbClose" aria-label="Close">×</button><figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure></div>
+</section>
+
+<section class="screen" id="scr-lists" hidden>
+<header class="band pagehead"><div class="wrap"><h1 class="ptitle">Lists</h1></div></header>
+<div class="band" style="padding-top:8px"><div class="wrap" style="max-width:860px">
+  <div class="seg" role="tablist" aria-label="Lists"><button role="tab" data-pane="names" aria-selected="true">Names</button><button role="tab" data-pane="todo" aria-selected="false">To-do</button><button role="tab" data-pane="registry" aria-selected="false">Registry</button><button role="tab" data-pane="pool" aria-selected="false">Pool</button></div>
+  <div class="pane" id="pane-names">
+    <form class="card post addrow" id="nameForm"><div><label for="n-name">Suggest a name</label><input id="n-name" maxlength="40" required autocomplete="off" placeholder="June, Wren, August…"></div><div><label for="n-kind">For a</label><select id="n-kind"><option value="any">Either</option><option value="girl">Girl</option><option value="boy">Boy</option></select></div><button class="btn">Add</button></form>
+    <ul class="items" id="names"></ul>
+  </div>
+  <div class="pane" id="pane-todo" hidden>
+    <form class="card post addrow" id="todoForm"><div><label for="t-title">Add a to-do</label><input id="t-title" maxlength="120" required autocomplete="off" placeholder="Install the car seat"></div><button class="btn">Add</button></form>
+    <ul class="items" id="todos"></ul>
+  </div>
+  <div class="pane" id="pane-registry" hidden>
+    <form class="card post addrow" id="regForm"><div><label for="r-title">Add something to get</label><input id="r-title" maxlength="120" required autocomplete="off" placeholder="Sound machine"></div><div><label for="r-link">Link (optional)</label><input id="r-link" type="url" maxlength="500" placeholder="https://…" autocomplete="off"></div><button class="btn">Add</button></form>
+    <ul class="items" id="registry"></ul>
+  </div>
+  <div class="pane" id="pane-pool" hidden>
+    <p class="sub">One guess each. Closest wins bragging rights.</p>
+  <div class="pool">
+    <form class="card post" id="guessForm">
+      <div><label for="g-date">Birth date</label><input id="g-date" type="date" required></div>
+      <div class="grid2"><div><label for="g-lb">Pounds</label><input id="g-lb" type="number" min="1" max="14" inputmode="numeric" required></div><div><label for="g-oz">Ounces</label><input id="g-oz" type="number" min="0" max="15" inputmode="numeric" value="0"></div></div>
+      <div id="g-petWrap" hidden><label for="g-pet">Which fur sibling will the baby love first?</label><select id="g-pet"></select></div>
+      <div><label for="g-extra">Wild guess</label><input id="g-extra" maxlength="80" placeholder="Hair color, a name, arrival time…"></div>
+      <button class="btn">Save my guess</button>
+    </form>
+    <div class="card"><table class="stack"><thead><tr><th>Who</th><th>Date</th><th>Weight</th><th class="petcol">Fur favorite</th><th>Wild guess</th></tr></thead><tbody id="guesses"></tbody></table></div>
+  </div>
+  </div>
+</div></div>
+</section>
+
+<section class="screen" id="scr-crew" hidden>
+<header class="band pagehead"><div class="wrap"><h1 class="ptitle">The crew</h1></div></header>
+<div class="band" style="padding-top:8px"><div class="wrap" style="max-width:780px;display:grid;gap:18px">
+  <div class="card" id="crewBox"><h3>Who's in</h3>
+    <ul class="crew" id="crew"></ul>
+    <form class="post" id="inviteForm" hidden style="margin-top:16px">
+      <h3 style="font-size:18px">Invite someone</h3>
+      <div class="grid2">
+        <div><label for="i-email">Email</label><input id="i-email" type="email" required autocomplete="off"></div>
+        <div><label for="i-name">Name</label><input id="i-name" maxlength="40" required autocomplete="off" placeholder="Grandma Sandy"></div>
+        <div><label for="i-rel">Who are they to mom?</label><select id="i-rel"><option value="crew">Family or friend</option><option value="partner">Her partner (dad)</option><option value="mom">Mom herself</option></select></div>
+        <div><label for="i-role">Access</label><select id="i-role"><option value="member">Crew: can view, post and guess</option><option value="admin">Admin: can also edit details and invite</option></select></div>
+      </div>
+      <p style="margin:0"><button class="btn">Add to the crew</button></p>
+      <p class="note" style="margin:0">They sign in with this email. No password.</p>
+    </form>
+  </div>
+  <div class="card" id="notifCard"><h3>Notifications</h3>
+    <p class="note" id="pushState" style="margin:0 0 10px"></p>
+    <p style="margin:0 0 14px"><button class="btn" id="pushBtn" hidden>Turn on notifications on this phone</button> <button class="link" id="pushOff" hidden>Turn off on this phone</button></p>
+    <fieldset class="toggles" id="myPrefs"><legend>Send me a notification for</legend>
+      <label><input type="checkbox" data-pref="updates"><span>New posts and updates</span></label>
+      <label><input type="checkbox" data-pref="photos"><span>New bump photos</span></label>
+      <label><input type="checkbox" data-pref="appts"><span>Appointment reminders, the day before</span></label>
+      <label><input type="checkbox" data-pref="weekly"><span>A new week starting</span></label>
+    </fieldset>
+    <fieldset class="toggles" id="famRules" hidden><legend>What family &amp; friends can get</legend>
+      <p class="note" style="margin:0 0 6px">Admins only.</p>
+      <label><input type="checkbox" data-fam="fam_photos"><span>Bump photo alerts</span></label>
+      <label><input type="checkbox" data-fam="fam_appts"><span>Appointment reminders</span></label>
+    </fieldset>
+  </div>
+  <details class="card" id="detailsBox" hidden><summary>Pregnancy details</summary>
+    <form class="post" id="editForm" style="margin-top:12px">
+      <div class="grid2">
+        <div><label for="e-mom">Mom-to-be</label><input id="e-mom" maxlength="40" autocomplete="off"></div>
+        <div><label for="e-partner">Partner</label><input id="e-partner" maxlength="40" autocomplete="off"></div>
+        <div><label for="e-due">Due date</label><input id="e-due" type="date" required></div>
+      <div><label for="e-lmp">Or: first day of last period</label><input id="e-lmp" type="date" data-due="e-due"><span class="note">Fills in the due date for you.</span></div>
+        <div><label for="e-nick">Baby's nickname</label><input id="e-nick" maxlength="40" autocomplete="off"></div>
+        <div><label for="e-born">Born on (when the day comes!)</label><input id="e-born" type="date"></div>
+        <div><label for="e-name">Baby's name</label><input id="e-name" maxlength="60" autocomplete="off"></div>
+        <div><label for="e-time">Time of birth</label><input id="e-time" maxlength="20" autocomplete="off" placeholder="4:12 am"></div>
+        <div><label for="e-lb">Weight</label><div class="grid2" style="gap:8px"><input id="e-lb" type="number" min="0" max="20" inputmode="numeric" placeholder="lb" aria-label="Pounds"><input id="e-oz" type="number" min="0" max="15" inputmode="numeric" placeholder="oz" aria-label="Ounces"></div></div>
+        <div><label for="e-len">Length (inches)</label><input id="e-len" type="number" min="0" max="40" step="0.1" inputmode="decimal"></div>
+        <div style="grid-column:1/-1"><label for="e-pets">Fur siblings</label><input id="e-pets" maxlength="200" autocomplete="off" placeholder="Duncan (dog), Stan (cat), Leo (cat)"><span class="note">Names with (dog) or (cat), separated by commas.</span></div>
+      </div>
+      <p style="margin:0"><button class="btn">Save details</button></p>
+    </form>
+  </details>
+  <div class="card" id="installBox" hidden><b>Put it on your home screen</b><p class="note" style="margin:6px 0 0" id="installHow"></p><p style="margin:10px 0 0"><button class="btn" id="installBtn" hidden>Install app</button></p></div>
+  <p class="note" style="margin:0">Signed in as <b id="meEmail"></b>. <button class="link" id="signOut">Sign out</button></p>
+</div></div>
+</section>
+<nav class="tabbar" id="tabbar" aria-label="Sections"><a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20h15"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg><span>Stats</span></a><a href="#updates" data-tab="updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Updates</span><i class="dot" id="updDot" hidden></i></a><a href="#photos" data-tab="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8.5 8"/></svg><span>Photos</span></a><a href="#lists" data-tab="lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m4 6.5 1.3 1.3L7.8 5.2M4 12l1.3 1.3 2.5-2.6M4 17.5l1.3 1.3 2.5-2.6"/></svg><span>Lists</span></a><a href="#crew" data-tab="crew"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.5-.3 4.4 1.2 5 4.1"/></svg><span>Crew</span></a></nav>
+</main>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="fun.js"></script>
+<script src="dev.js"></script>
+<script src="chi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+'use strict';
+// "This week in Chicago sports": the Bears, Bulls, Blackhawks and Cubs players who made each jersey number famous.
+// [team, player, stat]. Checked against team and league records, December 2026.
+window.BUMP_CHI = {
+  4:  [['Bulls','Jerry Sloan','His No. 4 was retired by the Bulls.'], ['Bears','Jim Harbaugh','Bears starting quarterback in the early 1990s.']],
+  5:  [['Bulls','John Paxson','Hit the 3 with 3.9 seconds left in Game 6 of the 1993 Finals to clinch the three-peat.'], ['Bears','George McAfee','Hall of Famer whose No. 5 is retired by the Bears.']],
+  6:  [['Bears','Jay Cutler','The Bears’ career leader with 23,443 passing yards and 154 TD passes.']],
+  7:  [['Blackhawks','Chris Chelios','Chicago-born captain; still the team leader with 1,495 penalty minutes. No. 7 retired in 2024.'], ['Bears','George Halas','Founded the Bears; his No. 7 is retired.'], ['Bulls','Toni Kukoč','1996 Sixth Man of the Year on the 72-win Bulls.']],
+  8:  [['Cubs','Andre Dawson','1987 NL MVP and Hall of Famer.']],
+  9:  [['Blackhawks','Bobby Hull','604 goals, the most in Blackhawks history.'], ['Bears','Jim McMahon','Quarterback of the Super Bowl XX champion ’85 Bears.']],
+  10: [['Cubs','Ron Santo','Nine-time All-Star; his No. 10 flies at Wrigley.'], ['Bulls','Bob Love','His No. 10 is retired by the Bulls.'], ['Blackhawks','Patrick Sharp','Won three Stanley Cups with Chicago.']],
+  12: [['Cubs','Kyle Schwarber','Came back from a knee injury to hit in the 2016 World Series win.']],
+  13: [['Bulls','Joakim Noah','2014 NBA Defensive Player of the Year, joining Michael Jordan as the only Bulls to win it.']],
+  14: [['Cubs','Ernie Banks','“Mr. Cub” hit all 512 of his home runs for the Cubs.']],
+  15: [['Bears','Brandon Marshall','Set Bears single-season records with 118 catches and 1,508 yards in 2012.']],
+  17: [['Cubs','Kris Bryant','2016 NL MVP and a World Series champion.']],
+  18: [['Blackhawks','Denis Savard','Scored a career-high 131 points in a season; No. 18 is retired.'], ['Cubs','Ben Zobrist','2016 World Series MVP.']],
+  19: [['Blackhawks','Jonathan Toews','Captained three Stanley Cup champions.']],
+  21: [['Blackhawks','Stan Mikita','Blackhawks leader in points (1,467) and games played (1,394).'], ['Cubs','Sammy Sosa','The Cubs slugger behind the 1998 home run chase.']],
+  22: [['Bears','Matt Forte','Second only to Walter Payton in Bears rushing yards.']],
+  23: [['Bulls','Michael Jordan','Six championships, six Finals MVPs.'], ['Cubs','Ryne Sandberg','Nine Gold Gloves at second base; No. 23 is retired.']],
+  24: [['Bulls','Bill Cartwright','Starting center on the first three Bulls championship teams.']],
+  25: [['Cubs','Derrek Lee','Won the 2005 NL batting title.']],
+  26: [['Cubs','Billy Williams','1961 NL Rookie of the Year and Hall of Famer.']],
+  27: [['Blackhawks','Jeremy Roenick','Two 50-goal seasons and three straight 100-point seasons for Chicago.']],
+  28: [['Bears','Willie Galimore','His No. 28 is retired by the Bears.']],
+  30: [['Blackhawks','Ed Belfour','Won the Calder and the Vezina as a rookie in 1990-91, with a team-record 43 wins.']],
+  31: [['Cubs','Fergie Jenkins & Greg Maddux','Both won a Cy Young as Cubs; No. 31 is retired for both.']],
+  33: [['Bulls','Scottie Pippen','Six championships; No. 33 is retired.']],
+  34: [['Bears','Walter Payton','“Sweetness”: 16,726 career rushing yards.']],
+  35: [['Blackhawks','Tony Esposito','15 shutouts as a rookie in 1969-70, still the modern NHL record.']],
+  40: [['Bears','Gale Sayers','Scored six touchdowns in a single game in 1965.']],
+  41: [['Bears','Brian Piccolo','The Bears retired his No. 41; his story is told in “Brian’s Song.”']],
+  42: [['Bears','Sid Luckman','Hall of Fame quarterback; No. 42 is retired.'], ['Cubs','Jackie Robinson','No. 42 is retired across all of baseball.']]
+};
