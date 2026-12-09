@@ -220,6 +220,13 @@ alter table public.notes       enable row level security;
 alter table public.notif_prefs enable row level security;
 alter table public.push_subs   enable row level security;
 
+-- Table access for signed-in people (the policies below still decide which
+-- rows) and for the notification function. Explicit, so the app works even
+-- when the project doesn't grant API access to new tables automatically.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+
 -- members: everyone on the list can see the list; only admins change it.
 drop policy if exists members_read  on public.members;
 drop policy if exists members_write on public.members;
