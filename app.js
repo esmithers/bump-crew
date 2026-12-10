@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v20';
+const APP_VER = 'bump-crew-v21';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -1273,11 +1273,19 @@ if ('serviceWorker' in navigator && !window.BUMP_DEMO) addEventListener('load', 
   // Also compare version names directly: iPhones don't always report a new service worker.
   const ver = async () => { try { const t = await (await fetch('sw.js', { cache: 'no-store' })).text(); return (t.match(/bump-crew-v\d+/) || [''])[0]; } catch (e) { return ''; } };
   const mine = APP_VER;
-  const check = async () => { if (reg) reg.update().catch(() => {}); const live = await ver(); if (mine && live && live !== mine) $('#updBar').hidden = false; };
+  const check = async () => { if (reg) reg.update().catch(() => {}); const live = await ver(); liveVer = live || liveVer; if (mine && live && live !== mine) $('#updBar').hidden = false; renderVer(); };
+  check();
+  addEventListener('focus', check);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
-  setInterval(check, 30 * 60 * 1000);
+  setInterval(() => { if (document.visibilityState === 'visible') check(); }, 2 * 60 * 1000);
 });
 $('#updGo').addEventListener('click', () => location.reload());
+let liveVer = '';
+function renderVer(){
+  const n = v => (v.match(/\d+$/) || [''])[0], old = liveVer && liveVer !== APP_VER;
+  $('#verLine').innerHTML = `You're on version ${esc(n(APP_VER))}. ` + (old ? `Version ${esc(n(liveVer))} is out. <button type="button" class="link" id="verGo">Update now</button>` : "That's the latest.");
+  const g = $('#verGo'); if (g) g.addEventListener('click', () => location.reload());
+}
 
 // ---------- Start ----------
 const CFG = window.BUMP_CONFIG || {};
