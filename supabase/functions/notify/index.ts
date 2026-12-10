@@ -31,10 +31,10 @@ const an = (t: string) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
 const KIND: Record<string, string> = { update: 'Update', appt: 'Appointment', first: 'First!', craving: 'Craving' };
 
 type Member = { email: string; display_name: string | null; relation: string };
-type Cat = 'updates' | 'photos' | 'appts' | 'weekly';
-type Prefs = { email: string; updates_how?: string; updates_when?: string; photos_how?: string; photos_when?: string; appts_how?: string; weekly_how?: string };
+type Cat = 'updates' | 'photos' | 'appts' | 'weekly' | 'ideas';
+type Prefs = { email: string; updates_how?: string; updates_when?: string; photos_how?: string; photos_when?: string; appts_how?: string; weekly_how?: string; ideas_how?: string };
 // How each person wants each kind of notification: 'push' | 'email' | 'both' | 'off', and 'now' | 'daily' | 'weekly'.
-const DEF_HOW: Record<Cat, string> = { updates: 'push', photos: 'push', appts: 'push', weekly: 'both' };
+const DEF_HOW: Record<Cat, string> = { updates: 'push', photos: 'push', appts: 'push', weekly: 'both', ideas: 'push' };
 const howFor = (p: Prefs | undefined, c: Cat) => ((p as any)?.[c + '_how'] || DEF_HOW[c]) as string;
 const whenFor = (p: Prefs | undefined, c: Cat) => (c === 'updates' || c === 'photos' ? ((p as any)?.[c + '_when'] || 'now') : 'now') as string;
 const viaPush = (h: string) => h === 'push' || h === 'both';
@@ -209,6 +209,12 @@ Deno.serve(async req => {
     const p = body.record;
     const to = pick(members, prefs, { category: 'photos', famKey: 'fam_photos', settings, exclude: p.author_email });
     sent = await send(to, { title: 'New bump photo', body: `${name(p.author_email)} added a week ${p.week} photo.`, url: './#photos', tag: 'photo-' + p.id }, 'photos');
+  } else if (body.table === 'ideas' && body.type === 'UPDATE') {
+    // Someone's idea moved to planned or done: tell the person who suggested it.
+    const i = body.record;
+    if (i.status === 'planned' || i.status === 'done') {
+      sent = await send([i.email], { title: i.status === 'done' ? 'Your idea is in Bump Crew!' : 'Your idea is planned', body: clip(i.body), url: './#ideas', tag: 'idea-' + i.id }, 'ideas');
+    }
   } else if (body.type === 'daily') {
     const tomorrow = todayIn(TZ, 1), today = todayIn(TZ);
     // Appointment reminders for tomorrow.

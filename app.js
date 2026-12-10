@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v28';
+const APP_VER = 'bump-crew-v29';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -1195,7 +1195,7 @@ async function vapidKey(){
   return VAPID;
 }
 async function currentSub(){ try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
-const PREF_DEF = { updates_how: 'push', updates_when: 'now', photos_how: 'push', photos_when: 'now', appts_how: 'push', weekly_how: 'both' };
+const PREF_DEF = { updates_how: 'push', updates_when: 'now', photos_how: 'push', photos_when: 'now', appts_how: 'push', weekly_how: 'both', ideas_how: 'push' };
 function paintPrefs(){
   const p = myPrefs || {};
   document.querySelectorAll('#myPrefs select[data-pref]').forEach(s => { s.value = p[s.dataset.pref] || PREF_DEF[s.dataset.pref]; });

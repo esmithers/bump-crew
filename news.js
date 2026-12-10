@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-r', date: '2026-12-09', title: 'Hear back on your ideas',
+    items: ['When an idea you shared is planned or done, you\u2019ll get a note on your phone. Prefer email, or neither? Change it in the Crew tab under Notifications.'] },
   { id: '2026-12-09-q', date: '2026-12-09', title: 'Name ideas just for the two of you (thanks, Max!)',
     items: ['Laura and Max can keep a name idea between themselves: tick \u201cJust us\u201d when adding it. Nobody else sees it, or its votes, until you tap \u201cShare with the crew.\u201d'] },
   { id: '2026-12-09-p', date: '2026-12-09', title: 'A tidier Home, and the crew feed',
