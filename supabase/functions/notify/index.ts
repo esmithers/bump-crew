@@ -31,7 +31,14 @@ const an = (t: string) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
 const KIND: Record<string, string> = { update: 'Update', appt: 'Appointment', first: 'First!', craving: 'Craving' };
 
 type Member = { email: string; display_name: string | null; relation: string };
-type Prefs = { email: string; updates: boolean; photos: boolean; appts: boolean; weekly: boolean; email_weekly?: boolean; email_instant?: boolean; email_daily?: boolean };
+type Cat = 'updates' | 'photos' | 'appts' | 'weekly';
+type Prefs = { email: string; updates_how?: string; updates_when?: string; photos_how?: string; photos_when?: string; appts_how?: string; weekly_how?: string };
+// How each person wants each kind of notification: 'push' | 'email' | 'both' | 'off', and 'now' | 'daily' | 'weekly'.
+const DEF_HOW: Record<Cat, string> = { updates: 'push', photos: 'push', appts: 'push', weekly: 'both' };
+const howFor = (p: Prefs | undefined, c: Cat) => ((p as any)?.[c + '_how'] || DEF_HOW[c]) as string;
+const whenFor = (p: Prefs | undefined, c: Cat) => (c === 'updates' || c === 'photos' ? ((p as any)?.[c + '_when'] || 'now') : 'now') as string;
+const viaPush = (h: string) => h === 'push' || h === 'both';
+const viaEmail = (h: string) => h === 'email' || h === 'both';
 
 function todayIn(tz: string, plusDays = 0): string {
   const d = new Date(Date.now() + plusDays * 864e5);
@@ -52,11 +59,11 @@ async function load() {
 }
 
 // category: which personal choice applies. audience: 'everyone' | 'parents'. famKey: settings flag that family must have on.
-function pick(members: Member[], prefs: Record<string, Prefs>, opts: { category: keyof Prefs; audience?: string; famKey?: string; settings: any; exclude?: string }) {
+function pick(members: Member[], prefs: Record<string, Prefs>, opts: { category: Cat; audience?: string; famKey?: string; settings: any; exclude?: string }) {
   return members.filter(m => {
     if (m.email === opts.exclude) return false;
     const p = prefs[m.email];
-    if (p && p[opts.category] === false) return false;
+    if (howFor(p, opts.category) === 'off') return false;
     const parent = m.relation === 'partner' || m.relation === 'mom';
     if (opts.audience === 'parents' && !parent) return false;
     if (!parent && opts.famKey && opts.settings[opts.famKey] === false) return false;
@@ -84,13 +91,8 @@ const shell = (title: string, inner: string) => `<div style="background:#eceee9;
 <p style="font-size:13px;color:#6b716b;margin:18px 0 0">You can change which emails you get in the Crew tab of the app.</p></div></div>`;
 let prefsCache: Record<string, Prefs> = {};
 
-async function send(emails: string[], msg: { title: string; body: string; url: string; tag?: string }) {
+async function push(emails: string[], msg: { title: string; body: string; url: string; tag?: string }) {
   if (!emails.length) return 0;
-  const byEmail = emails.filter(e => prefsCache[e]?.email_instant === true && prefsCache[e]?.email_daily !== true);
-  if (byEmail.length) await mail(byEmail, msg.title, shell(msg.title, `<p style="margin:0">${esc(msg.body)}</p>`));
-  // People who want one email a day: save it for tonight.
-  const daily = emails.filter(e => prefsCache[e]?.email_daily === true);
-  if (daily.length) await sb.from('email_queue').insert(daily.map(e => ({ email: e, title: msg.title, body: msg.body, url: msg.url })));
   const { data: subs } = await sb.from('push_subs').select('*').in('email', emails);
   let sent = 0;
   for (const s of subs ?? []) {
@@ -103,6 +105,45 @@ async function send(emails: string[], msg: { title: string; body: string; url: s
     }
   }
   return sent;
+}
+
+// Deliver one notification to each person their way: phone and/or email, now or saved for a roundup.
+// Without a category (the test), it goes to phone and email right away.
+async function send(emails: string[], msg: { title: string; body: string; url: string; tag?: string }, cat?: Cat) {
+  if (!emails.length) return 0;
+  const nowPush: string[] = [], nowMail: string[] = [], later: any[] = [];
+  for (const e of emails) {
+    const how = cat ? howFor(prefsCache[e], cat) : 'both', when = cat ? whenFor(prefsCache[e], cat) : 'now';
+    if (how === 'off') continue;
+    if (when === 'now') { if (viaPush(how)) nowPush.push(e); if (viaEmail(how)) nowMail.push(e); }
+    else later.push({ email: e, title: msg.title, body: msg.body, url: msg.url, how, freq: when });
+  }
+  if (later.length) await sb.from('email_queue').insert(later);
+  const m = nowMail.length ? await mail(nowMail, msg.title, shell(msg.title, `<p style="margin:0">${esc(msg.body)}</p>`)) : 0;
+  return (await push(nowPush, msg)) + m;
+}
+
+// Send saved-up notifications as one message per person ('daily' at 8pm, 'weekly' when a new week starts).
+async function roundup(freq: 'daily' | 'weekly') {
+  const { data: q } = await sb.from('email_queue').select('*').eq('freq', freq).order('created_at');
+  const by: Record<string, any[]> = {};
+  (q ?? []).forEach((r: any) => (by[r.email] ||= []).push(r));
+  const label = freq === 'daily' ? 'Today' : 'This week';
+  let n = 0;
+  for (const [addr, rows] of Object.entries(by)) {
+    const mailRows = rows.filter(r => viaEmail(r.how)), pushRows = rows.filter(r => viaPush(r.how));
+    let ok = true;
+    if (mailRows.length) {
+      const m = await mail([addr], mailRows.length === 1 ? `${label} in Bump Crew: ${mailRows[0].title}` : `${label} in Bump Crew: ${mailRows.length} updates`,
+        shell(`${label} in Bump Crew`, mailRows.map(r => `<p style="margin:0 0 14px"><b>${esc(r.title)}</b><br>${esc(r.body)}</p>`).join('')));
+      ok = m > 0; n += m;
+    }
+    if (pushRows.length) n += await push([addr], { title: `${label} in Bump Crew`, body: pushRows.length === 1 ? `${pushRows[0].title}: ${clip(pushRows[0].body, 100)}` : `${pushRows.length} new things: ` + clip(pushRows.map(r => r.title).join(', '), 110), url: './#updates', tag: 'roundup-' + freq });
+    // Keep emails for next time if they couldn't go out (e.g. email not set up).
+    if (ok) await sb.from('email_queue').delete().in('id', rows.map(r => r.id));
+  }
+  await sb.from('email_queue').delete().lt('created_at', new Date(Date.now() - 9 * 864e5).toISOString());
+  return n;
 }
 
 // The weekly email: what happened in the last 7 days, only what each person is allowed to see.
@@ -119,7 +160,7 @@ async function digest(members: Member[], prefs: Record<string, Prefs>, settings:
   const KW: Record<string, string> = { craving: 'Craving', cant: "Can't stand", symptom: 'Symptom', mood: 'Mood', loving: 'Loving', sleep: 'Sleep', weird: 'Weirdest moment' };
   let n = 0;
   for (const m of members) {
-    if (prefs[m.email]?.email_weekly === false) continue;
+    if (!viaEmail(howFor(prefs[m.email], 'weekly'))) continue;
     const parent = m.relation === 'mom' || m.relation === 'partner';
     const posts = (p.data ?? []).filter((x: any) => x.visibility === 'everyone' || (x.visibility === 'parents' && parent) || x.author_email === m.email);
     const parts: string[] = [];
@@ -162,12 +203,12 @@ Deno.serve(async req => {
     if (p.notify !== 'none' && p.visibility !== 'me') {
       const isAppt = p.kind === 'appt';
       const to = pick(members, prefs, { category: 'updates', audience: p.visibility === 'parents' ? 'parents' : p.notify, famKey: isAppt ? 'fam_appts' : undefined, settings, exclude: p.author_email });
-      sent = await send(to, { title: `${name(p.author_email)} · ${KIND[p.kind] || 'Update'}`, body: clip(p.text), url: './#updates', tag: 'post-' + p.id });
+      sent = await send(to, { title: `${name(p.author_email)} · ${KIND[p.kind] || 'Update'}`, body: clip(p.text), url: './#updates', tag: 'post-' + p.id }, 'updates');
     }
   } else if (body.table === 'photos' && body.type === 'INSERT') {
     const p = body.record;
     const to = pick(members, prefs, { category: 'photos', famKey: 'fam_photos', settings, exclude: p.author_email });
-    sent = await send(to, { title: 'New bump photo', body: `${name(p.author_email)} added a week ${p.week} photo.`, url: './#photos', tag: 'photo-' + p.id });
+    sent = await send(to, { title: 'New bump photo', body: `${name(p.author_email)} added a week ${p.week} photo.`, url: './#photos', tag: 'photo-' + p.id }, 'photos');
   } else if (body.type === 'daily') {
     const tomorrow = todayIn(TZ, 1), today = todayIn(TZ);
     // Appointment reminders for tomorrow.
@@ -175,9 +216,9 @@ Deno.serve(async req => {
     for (const a of appts ?? []) {
       // Private appointments remind only the person who posted them.
       const to = a.visibility === 'me'
-        ? (prefs[a.author_email]?.appts === false ? [] : [a.author_email])
+        ? (howFor(prefs[a.author_email], 'appts') === 'off' ? [] : [a.author_email])
         : a.notify === 'none' ? [] : pick(members, prefs, { category: 'appts', audience: a.visibility === 'parents' ? 'parents' : a.notify, famKey: 'fam_appts', settings });
-      sent += await send(to, { title: 'Tomorrow', body: clip(a.text), url: './#updates', tag: 'appt-' + a.id });
+      sent += await send(to, { title: 'Tomorrow', body: clip(a.text), url: './#updates', tag: 'appt-' + a.id }, 'appts');
     }
     // New week note.
     if (settings.due && !settings.born) {
@@ -187,24 +228,13 @@ Deno.serve(async req => {
         const w = days / 7, food = FOOD[Math.min(Math.max(w, 4), 40) - 4];
         const who = settings.mom ? settings.mom + ' is' : "We're";
         const to = pick(members, prefs, { category: 'weekly', settings });
-        sent += await send(to, { title: `${w} weeks today!`, body: `${who} ${w} weeks along. ${settings.nick || 'Baby'} is about the size of ${an(food)}.`, url: './#home', tag: 'week-' + w });
+        sent += await push(to.filter(e => viaPush(howFor(prefs[e], 'weekly'))), { title: `${w} weeks today!`, body: `${who} ${w} weeks along. ${settings.nick || 'Baby'} is about the size of ${an(food)}.`, url: './#home', tag: 'week-' + w });
         sent += await digest(members, prefs, settings, w, food);
+        sent += await roundup('weekly');
       }
     }
   } else if (body.type === 'evening') {
-    // Tonight's email: everything each person was notified about today, in one message.
-    const { data: q } = await sb.from('email_queue').select('*').order('created_at');
-    const by: Record<string, any[]> = {};
-    (q ?? []).forEach((r: any) => (by[r.email] ||= []).push(r));
-    for (const [addr, rows] of Object.entries(by)) {
-      const ok = prefs[addr]?.email_daily === true
-        ? await mail([addr], rows.length === 1 ? `Today in Bump Crew: ${rows[0].title}` : `Today in Bump Crew: ${rows.length} updates`,
-            shell('Today in Bump Crew', rows.map(r => `<p style="margin:0 0 14px"><b>${esc(r.title)}</b><br>${esc(r.body)}</p>`).join('')))
-        : 1;
-      // Keep them for tomorrow if the email couldn't go out (e.g. no email key yet).
-      if (ok) { await sb.from('email_queue').delete().in('id', rows.map(r => r.id)); sent += ok; }
-    }
-    await sb.from('email_queue').delete().lt('created_at', new Date(Date.now() - 3 * 864e5).toISOString());
+    sent += await roundup('daily');
   }
   return new Response(JSON.stringify({ sent }), { headers: { 'content-type': 'application/json' } });
 });
