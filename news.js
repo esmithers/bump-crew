@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-j', date: '2026-12-09', title: 'Notifications are here',
+    items: ['Turn them on in the Crew tab and pick what you want: new posts, new photos, appointment reminders the day before, and a note when a new week starts.', 'On iPhone, add Bump Crew to your Home Screen from babylax.app first, then open it from there.'] },
   { id: '2026-12-09-i', date: '2026-12-09', title: 'A home for the soundtrack',
     items: ["Home shows this week's songs. The full soundtrack, newest first, has its own page: tap Full soundtrack."] },
   { id: '2026-12-09-h', date: '2026-12-09', title: 'Our own address: babylax.app',

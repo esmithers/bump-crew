@@ -1,3 +1,5 @@
+// Must match the CACHE name in sw.js; both change with every release.
+const APP_VER = 'bump-crew-v19';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -57,7 +59,8 @@ const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 // the database still answers as you, so nobody's private things are shown.
 let viewAs = null; try { viewAs = sessionStorage.getItem('bc-viewas') || null; } catch (e) {}
 const realAdmin = () => role === 'admin';
-const viewMember = () => (realAdmin() && viewAs && members.find(m => m.email === viewAs)) || null;
+const PERSONAS = { '__crew': { email: '__crew', role: 'member', relation: 'crew', display_name: 'Crew member' }, '__crewadmin': { email: '__crewadmin', role: 'admin', relation: 'crew', display_name: 'Crew member (admin)' } };
+const viewMember = () => (realAdmin() && viewAs && (PERSONAS[viewAs] || members.find(m => m.email === viewAs))) || null;
 const isAdmin = () => { const v = viewMember(); return v ? v.role === 'admin' : realAdmin(); };
 const myRel = () => (viewMember() || members.find(m => m.email === me) || {}).relation || 'crew';
 const REL = {partner:'Dad', mom:'Mom', crew:'Family & friends'};
@@ -817,7 +820,7 @@ function renderViewAs(){
   box.hidden = !realAdmin();
   if (realAdmin()) {
     const cur = $('#va-who').value;
-    $('#va-who').innerHTML = members.filter(m => m.email !== me).map(m => `<option value="${esc(m.email)}">${esc(m.display_name || m.email)} (${esc(REL[m.relation] || REL.crew)}${m.role === 'admin' ? ', admin' : ''})</option>`).join('');
+    $('#va-who').innerHTML = '<option value="__crew">Any crew member (crew access)</option><option value="__crewadmin">Any crew member (admin access)</option>' + members.filter(m => m.email !== me).map(m => `<option value="${esc(m.email)}">${esc(m.display_name || m.email)} (${esc(REL[m.relation] || REL.crew)}${m.role === 'admin' ? ', admin' : ''})</option>`).join('');
     if (cur) $('#va-who').value = cur;
   }
   document.body.classList.toggle('viewing', !!v);
@@ -1090,6 +1093,15 @@ $('#regForm').addEventListener('submit', async e => { e.preventDefault(); if (aw
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !window.BUMP_DEMO;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+let VAPID = '';
+async function vapidKey(){
+  if (VAPID || window.BUMP_DEMO || !sb) return VAPID;
+  try {
+    const r = await sb.rpc('vapid_public'); VAPID = r.data || '';
+    if (!VAPID) { const { data } = await sb.functions.invoke('notify', { body: { type: 'vapid' } }); VAPID = (data && data.key) || ''; }
+  } catch (e) {}
+  return VAPID;
+}
 async function currentSub(){ try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
 async function renderNotif(){
   const p = myPrefs || {};
@@ -1098,7 +1110,7 @@ async function renderNotif(){
   const state = $('#pushState'), on = $('#pushBtn'), off = $('#pushOff');
   on.hidden = off.hidden = true;
   if (window.BUMP_DEMO) { state.textContent = 'In the real app, this is where each person turns on alerts for their phone. (Previews can\'t send notifications.)'; return; }
-  if (!CFG.vapidPublicKey) { state.textContent = 'Notifications aren\'t set up yet. SETUP.md step 6 covers it.'; return; }
+  if (!(CFG.vapidPublicKey || await vapidKey())) { state.textContent = 'Notifications aren\'t ready yet. Try again in a minute.'; return; }
   if (isIOS() && !standalone) { state.textContent = 'On iPhone, add Bump Crew to your Home Screen first, then open it from there to turn on notifications.'; return; }
   if (!pushOK()) { state.textContent = 'This browser can\'t receive notifications.'; return; }
   if (Notification.permission === 'denied') { state.textContent = 'Notifications are blocked for this app in your phone\'s settings.'; return; }
@@ -1110,7 +1122,7 @@ $('#pushBtn').addEventListener('click', async () => {
   try {
     const perm = await Notification.requestPermission(); if (perm !== 'granted') { renderNotif(); return; }
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.vapidPublicKey) });
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.vapidPublicKey || await vapidKey()) });
     const j = sub.toJSON();
     const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
     if (error) throw error;
@@ -1257,7 +1269,10 @@ if ('serviceWorker' in navigator && !window.BUMP_DEMO) addEventListener('load', 
   const hadController = !!navigator.serviceWorker.controller;
   let reg = null; try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { return; }
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) $('#updBar').hidden = false; });
-  const check = () => { if (reg) reg.update().catch(() => {}); };
+  // Also compare version names directly: iPhones don't always report a new service worker.
+  const ver = async () => { try { const t = await (await fetch('sw.js', { cache: 'no-store' })).text(); return (t.match(/bump-crew-v\d+/) || [''])[0]; } catch (e) { return ''; } };
+  const mine = APP_VER;
+  const check = async () => { if (reg) reg.update().catch(() => {}); const live = await ver(); if (mine && live && live !== mine) $('#updBar').hidden = false; };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
   setInterval(check, 30 * 60 * 1000);
 });
