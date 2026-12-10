@@ -381,6 +381,12 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 .items li.privname{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sun) 70%,transparent)}.items li.privname .tag{background:color-mix(in srgb,var(--sun) 30%,var(--card));font-family:'Nunito Sans',system-ui,sans-serif;vertical-align:6px}
 @media(max-width:600px){#nameForm .btn{order:2}.namepriv{margin:0}}
 .items .sharename{display:block;min-height:44px;padding:0;font-size:13px}
+.upband{padding-top:0;padding-bottom:18px}.upcard{background:var(--card);border-radius:18px;padding:12px 18px;border:1.5px solid var(--sun)}.uph{font-size:21px;margin:0 0 2px}
+.upl2 li{grid-template-columns:8.5em minmax(0,1fr);padding:8px 0}.upl2 li:last-child{border-bottom:0}
+#postForm.compact .row4{display:none}#postForm.compact textarea{min-height:52px;height:52px;resize:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,460px);width:max-content;background:#262a26;color:#eceee9;border-radius:16px;padding:12px 18px;font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 14px 30px -12px rgba(0,0,0,.55);animation:toastin .2s ease-out;transition:opacity .25s}
+.toast.out{opacity:0}@keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+body.viewing .toast{bottom:calc(136px + env(safe-area-inset-bottom))}@media(min-width:900px){.toast{bottom:28px}body.viewing .toast{bottom:80px}}
 .feed .vis{font-size:11.5px;font-weight:800;color:var(--rose);background:var(--lilac);border-radius:999px;padding:2px 8px}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
@@ -435,6 +441,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 </div></div>
 
 <div class="viewbar" id="viewBar" hidden role="status"><span>Viewing as <b id="vaName"></b></span><button type="button" id="vaExit">Back to me</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="updbar" id="updBar" hidden role="status"><span>A new version is ready.</span><button type="button" id="updGo">Update</button></div>
 <main id="app" hidden>
 <section class="screen" id="scr-home">
@@ -584,8 +591,11 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 
 <section class="screen" id="scr-updates" hidden>
 <header class="band pagehead"><div class="wrap"><h1 class="ptitle">Updates</h1></div></header>
+<section class="band upband" id="planSec" hidden><div class="wrap" style="max-width:780px">
+  <div class="upcard"><h2 class="uph">Coming up</h2><ul class="miles upl2" id="upcoming"></ul></div>
+</div></section>
 <section class="band" id="feedSec" style="background:var(--card)"><div class="wrap" style="max-width:780px">
-  <form class="post" id="postForm">
+  <form class="post compact" id="postForm">
     <label for="p-text" class="note" style="font-weight:600">What's new?</label>
     <textarea id="p-text" required maxlength="1000" placeholder="She felt the first kick tonight!"></textarea>
     <div class="row4">
@@ -605,9 +615,6 @@ body:has(#scr-music:not([hidden])){background:#262a26}
     <div class="row3"><div><label for="j-day">Date</label><input id="j-day" type="date" required></div><div><label for="j-share">Who can read it</label><select id="j-share"><option value="me">Just me</option><option value="parents" id="j-share-parents">The two of us</option><option value="crew">The whole crew</option></select></div><button class="btn">Save</button></div>
   </form>
   <ul class="jlist" id="jList"></ul>
-</div></section>
-<section class="band" id="planSec" hidden><div class="wrap" style="max-width:780px">
-  <div><h2>Coming up</h2><ul class="miles" id="upcoming"></ul></div>
 </div></section>
 </section>
 

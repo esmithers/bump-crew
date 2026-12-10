@@ -74,7 +74,9 @@ const lbs = g => { if (!g) return 'under 1 oz'; const oz = g/28.35; if (oz < 16)
 const phase = w => P.find(p => w >= p[0] && w <= p[1]) || P[P.length-1];
 const show = id => ['#unconfigured','#gate','#denied','#app'].forEach(s => $(s).hidden = s !== id);
 let flashT = null;
-const flash = m => { $('#status').textContent = m; clearTimeout(flashT); flashT = setTimeout(renderStatus, 4000); };
+// Short messages show as a toast above the tab bar, on whatever tab you're on.
+const flash = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; t.classList.remove('out'); clearTimeout(flashT);
+  flashT = setTimeout(() => { t.classList.add('out'); flashT = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 250); }, Math.max(2600, Math.min(6000, m.length * 70))); };
 
 // ---------- Rendering ----------
 function drawRing(w){
@@ -114,7 +116,7 @@ function render(){
   const has = !!(S && S.due);
   $('#setup').hidden = has || !isAdmin();
   $('#waiting').hidden = has || isAdmin();
-  ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
+  ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
   renderCouple(); renderLists(); renderIdeas(); renderCrewFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
@@ -432,7 +434,8 @@ function shrink(file){
 
 function renderMiles(g){
   $('#miles').innerHTML = M.map(([w,t]) => { const d = new Date(g.lmp + w*7*DAY), cls = w < g.w ? 'done' : w === g.w ? 'now' : ''; return `<li class="${cls}"><time>${esc(fmt(d))}</time><span>${esc(t)}</span></li>`; }).join('');
-  const t = ymd(now()), up = posts.filter(p => p.kind === 'appt' && p.date >= t).sort((a,b) => a.date.localeCompare(b.date)).slice(0, 6);
+  const t = ymd(now()), up = posts.filter(p => p.kind === 'appt' && p.date >= t).sort((a,b) => a.date.localeCompare(b.date)).slice(0, 4);
+  $('#planSec').hidden = !(S && S.due) || !up.length || !!(S && S.born);
   $('#upcoming').innerHTML = up.length ? up.map(p => `<li><time>${esc(fmt(pd(p.date), {weekday:'short', month:'short', day:'numeric'}))}</time><span>${esc(p.text)}</span></li>`).join('')
     : '<li><span class="note" style="grid-column:1/-1">No appointments yet. Post one below with the type set to Appointment.</span></li>';
 }
@@ -580,13 +583,17 @@ $('#todayBtn').addEventListener('click', () => { viewWk = null; render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lightbox').hidden) { closeLb(); return; } if (curTab() === 'stats' && !$('#wbw').hidden && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === 'ArrowLeft') $('#sPrev').click(); if (e.key === 'ArrowRight') $('#sNext').click(); return; } if (curTab() !== 'home' || $('#weekSec').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') $('#prev').click(); if (e.key === 'ArrowRight') $('#next').click(); });
 
 $('#p-date').value = ymd(now());
+// The post box stays one line until someone starts writing, so posts show on the first screen.
+const postOpen = on => $('#postForm').classList.toggle('compact', !on);
+$('#postForm').addEventListener('focusin', () => postOpen(true));
+$('#postForm').addEventListener('focusout', () => setTimeout(() => { if (!$('#postForm').contains(document.activeElement) && !$('#p-text').value.trim()) postOpen(false); }, 150));
 $('#postForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('#p-text').value.trim(); if (!text) return;
   const b = $('#postForm .btn'); busy(b, true);
   const who_ = $('#p-notify').value, vis = who_ === 'me' ? 'me' : who_ === 'parents' ? 'parents' : 'everyone', notify = who_ === 'quiet' || who_ === 'me' ? 'none' : who_ === 'parents' ? 'parents' : 'everyone';
   const { error } = await sb.from('posts').insert({ kind: $('#p-kind').value, date: $('#p-date').value, text, notify, visibility: vis });
   busy(b, false);
-  if (error) flash('Could not post. Try again.'); else { $('#p-text').value = ''; reload(); }
+  if (error) flash('Could not post. Try again.'); else { $('#p-text').value = ''; $('#p-text').blur(); postOpen(false); flash('Posted'); reload(); }
 });
 $('#feed').addEventListener('click', async e => {
   const b = e.target.closest('.del'); if (!b) return;

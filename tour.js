@@ -63,7 +63,7 @@
     L.push({ tab: 'stats', sel: ['#wbw .size'], req: true, title: 'How big this week',
       text: `${nick ? nick + '\u2019s' : 'The baby\u2019s'} size this week: a fruit, a length and weight, and an animal, a household thing and a sports thing that are about as big.` });
     L.push({ tab: 'updates', sel: ['#postForm'], req: true, title: 'Post an update',
-      text: `Write news, an appointment or a first here. \u201cWho sees it\u201d can keep a post to just ${parent ? 'the two of you' : mom + ' & ' + dad}, or just you. Everyone\u2019s posts show up right below this box.` });
+      text: `Tap here to write news, an appointment or a first. Once you start, \u201cWho sees it\u201d can keep a post to just ${parent ? 'the two of you' : mom + ' & ' + dad}, or just you. Everyone\u2019s posts show up right below this box.` });
     if (parent) L.push({ tab: 'updates', sel: ['#jForm'], req: true, title: 'Your journal',
       text: `Write an entry here. It\u2019s just for you unless you pick \u201cMe and ${other}\u201d or \u201cThe whole crew\u201d under \u201cWho can read it.\u201d Your entries are listed below it.` });
     L.push({ tab: 'photos', sel: ['#timeline'], req: true, title: 'Bump photos',
