@@ -266,9 +266,9 @@ function renderChi(n){
 }
 function renderPicks(n){
   const mine = picks.filter(p => p.week === n);
-  $('#pickSum').textContent = (mine.length ? 'Know another song with ' : 'Know a song with ') + n + ' in the title? Add it';
+  $('#pickSum').textContent = (mine.length ? 'Know another song or book with ' : 'Know a song or book with ') + n + ' in the title? Add it';
   $('#pickForm').dataset.week = n;
-  $('#picks').innerHTML = mine.length ? `<p class="note" style="margin:6px 0 8px;font-weight:700">Crew picks for ${n}</p>` + mine.map(p => `<div class="pick"><b>${esc(p.title)}<span class="tag crew">${esc(who(p.email) === 'You' ? 'Your pick' : who(p.email) + "'s pick")}</span></b><span class="by">${esc(p.artist)}</span><a href="${spotify({t:p.title, a:p.artist})}" target="_blank" rel="noopener">Play on Spotify ›</a>${(p.email === me || isAdmin()) ? ` <button class="link rmpick" data-id="${esc(p.id)}">Remove</button>` : ''}</div>`).join('') : '';
+  $('#picks').innerHTML = mine.length ? `<p class="note" style="margin:6px 0 8px;font-weight:700">Crew picks for ${n}</p>` + mine.map(p => `<div class="pick"><b>${esc(p.title)}<span class="tag crew">${esc(who(p.email) === 'You' ? 'Your pick' : who(p.email) + "'s pick")}</span></b><span class="by">${p.kind === 'book' ? 'Book by ' : ''}${esc(p.artist)}</span>${p.kind === 'book' ? '' : `<a href="${spotify({t:p.title, a:p.artist})}" target="_blank" rel="noopener">Play on Spotify ›</a>`}${(p.email === me || isAdmin()) ? ` <button class="link rmpick" data-id="${esc(p.id)}">Remove</button>` : ''}</div>`).join('') : '';
 }
 
 function greeting(g){
@@ -291,7 +291,7 @@ function renderBadges(g){
 
 function renderSoundtrack(g){
   const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
-  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w).forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
+  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w && p.kind !== 'book').forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
   $('#tracks').innerHTML = list.map(([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
   const nx = FUN.songs[last + 1];
   if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
@@ -540,11 +540,16 @@ $('#photoBox').addEventListener('click', async e => {
   const { error } = await sb.from('photos').delete().eq('id', b.dataset.id);
   if (error) flash('Could not remove'); else reload();
 });
+let pickKind = 'song';
+document.querySelectorAll('.pkkind button').forEach(b => b.addEventListener('click', () => {
+  pickKind = b.dataset.k; document.querySelectorAll('.pkkind button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  $('#pkTitleL').textContent = pickKind === 'book' ? 'Book title' : 'Song title'; $('#pkArtistL').textContent = pickKind === 'book' ? 'Author' : 'Artist';
+}));
 $('#pickForm').addEventListener('submit', async e => {
   e.preventDefault(); const title = $('#pk-title').value.trim(), artist = $('#pk-artist').value.trim(), week = Number($('#pickForm').dataset.week);
   if (!title || !artist || !week) return;
-  const { error } = await sb.from('song_picks').insert({ week, title, artist });
-  if (error) flash('Could not add that song'); else { $('#pk-title').value = ''; $('#pk-artist').value = ''; $('.addpick').open = false; flash('Added to week ' + week); reload(); }
+  const { error } = await sb.from('song_picks').insert({ week, title, artist, kind: pickKind });
+  if (error) flash('Could not add that'); else { $('#pk-title').value = ''; $('#pk-artist').value = ''; $('.addpick').open = false; flash('Added to week ' + week); reload(); }
 });
 $('#picks').addEventListener('click', async e => {
   const b = e.target.closest('.rmpick'); if (!b) return;
