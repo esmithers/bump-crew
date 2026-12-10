@@ -48,7 +48,7 @@ const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester s
 const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
 
 // ---------- State ----------
-let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], ideas = [], ideaVotes = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], ideas = [], ideaVotes = [], plReqs = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
 const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
 const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 // "View as": admins can preview the app as anyone on the crew list. Only the page's layout changes;
@@ -113,7 +113,7 @@ function render(){
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
-  renderCrew(); renderStatus(); renderViewAs();
+  renderCrew(); renderStatus(); renderViewAs(); renderSpotAdmin();
   if (!has) return;
   const g = gest(S.due), nick = S.nick || 'Baby', mom = S.mom || '';
   document.title = mom ? (S.partner ? mom + ' & ' + S.partner : mom) + ' · Bump Crew' : 'Bump Crew';
@@ -296,7 +296,68 @@ function renderSoundtrack(g){
   const nx = FUN.songs[last + 1];
   if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
   $('#copyList').dataset.text = list.map(([w, x]) => `Week ${w}: ${x.t} - ${x.a}`).join('\n');
+  renderPlaylistInvite(); syncSpotify(list.map(([w, x]) => ({ t: x.t, a: x.a })));
 }
+
+// ---------- Spotify playlist ----------
+const inviteLive = () => !!(S && S.playlist_invite_url && S.playlist_invite_until && Date.parse(S.playlist_invite_until) > Date.now());
+function renderPlaylistInvite(){
+  const has = !!(S && S.playlist_url), wrap = $('#plInvWrap'); wrap.hidden = !has; if (!has) return;
+  const asked = plReqs.some(r => r.email === me);
+  if (realAdmin() && !viewMember()) { $('#plInvBtn').textContent = 'Open our playlist'; $('#plInvNote').textContent = 'It\'s private. Invite people from the Crew tab.'; return; }
+  $('#plInvBtn').textContent = inviteLive() ? 'Join the playlist' : asked ? 'Invite requested' : 'Invite me to the playlist';
+  $('#plInvBtn').disabled = !inviteLive() && asked;
+  $('#plInvNote').textContent = inviteLive() ? 'Opens Spotify. Tap to accept the invite.' : asked ? "You'll be able to join here once there's a fresh invite." : "It's private, just for the crew.";
+}
+$('#plInvBtn').addEventListener('click', async () => {
+  if (realAdmin() && !viewMember()) { window.open(S.playlist_url, '_blank', 'noopener'); return; }
+  if (viewMember()) { flash("You're previewing, so nothing was saved."); return; }
+  if (inviteLive()) { window.open(S.playlist_invite_url, '_blank', 'noopener'); sb.from('playlist_requests').delete().eq('email', me).then(() => reload()); return; }
+  const { error } = await sb.from('playlist_requests').insert({});
+  if (error) flash('Could not send the request'); else { flash('Request sent'); reload(); }
+});
+let lastSync = '';
+async function syncSpotify(items){
+  if (!S || !S.playlist_url || window.BUMP_DEMO || viewMember()) return;
+  const sig = items.map(x => x.t + '|' + x.a).join('~');
+  if (sig === lastSync || store.get('bc:spsig') === sig) return;
+  lastSync = sig;
+  try {
+    const { data } = await sb.functions.invoke('spotify', { body: { action: 'sync', items } });
+    if (data && data.ok && !data.more) store.set('bc:spsig', sig);
+    else if (data && data.ok && data.more) { lastSync = ''; setTimeout(() => syncSpotify(items), 1500); }
+  } catch (e) { lastSync = ''; }
+}
+function renderSpotAdmin(){
+  const box = $('#spotBox'); box.hidden = !isAdmin(); if (box.hidden) return;
+  const on = !!(S && S.playlist_url);
+  $('#spotOff').hidden = on; $('#spotOn').hidden = !on;
+  if (!on) return;
+  $('#spotOpen').href = S.playlist_url;
+  $('#spotReqs').innerHTML = plReqs.length ? plReqs.map(r => `<li>${esc(who(r.email))}</li>`).join('') : '<li class="note" style="list-style:none;margin-left:-20px">Nobody right now.</li>';
+  $('#spotInvState').textContent = inviteLive() ? 'Current invite link works until ' + fmt(new Date(S.playlist_invite_until), {weekday:'short', month:'short', day:'numeric'}) + '.' : 'No working invite link right now.';
+}
+$('#spotConnect').addEventListener('click', async () => {
+  if (viewMember()) { flash("You're previewing, so nothing was saved."); return; }
+  const b = $('#spotConnect'); busy(b, true, 'Opening Spotify…');
+  const { data, error } = await sb.functions.invoke('spotify', { body: { action: 'connect' } });
+  busy(b, false, 'Connect Spotify');
+  if (error || !data || !data.url) { flash('Could not reach Spotify yet. The Spotify keys may not be set up.'); return; }
+  location.href = data.url;
+});
+$('#spotSync').addEventListener('click', () => { store.set('bc:spsig', null); lastSync = ''; flash('Checking the playlist…'); render(); });
+$('#spotInvForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const link = $('#sp-inv').value.trim();
+  if (!/^https:\/\/(open\.spotify\.com|spotify\.link)\//.test(link)) { flash('That does not look like a Spotify link'); return; }
+  const until = new Date(Date.now() + 7 * DAY - 60 * 60 * 1000).toISOString();
+  const { error } = await sb.from('settings').update({ playlist_invite_url: link, playlist_invite_until: until }).eq('id', 1);
+  if (error) flash('Could not save the link'); else { $('#sp-inv').value = ''; flash('Saved. Anyone waiting can join now.'); reload(); }
+});
+(() => { const q = new URLSearchParams(location.search).get('spotify'); if (!q) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  setTimeout(() => flash(q === 'connected' ? 'Spotify is connected. Your playlist is filling up.' : 'Spotify did not connect (' + q + '). Try again from the Crew tab.'), 1500);
+})();
 
 function renderNextUp(){
   const t = ymd(now()), n = posts.filter(p => p.kind === 'appt' && p.date >= t).sort((a,b) => a.date.localeCompare(b.date))[0], el = $('#nextUp');
@@ -395,7 +456,7 @@ function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-part
 // ---------- Data ----------
 async function loadAll(){
   if (!sb || !me) return;
-  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr, idq, ivq] = await Promise.all([
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr, idq, ivq, prq] = await Promise.all([
     sb.rpc('my_role'),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
@@ -416,13 +477,14 @@ async function loadAll(){
     sb.from('journal').select('*').order('day', {ascending:false}).order('created_at', {ascending:false}).limit(300),
     sb.from('ideas').select('*').order('created_at', {ascending:false}),
     sb.from('idea_votes').select('*'),
+    sb.from('playlist_requests').select('*').order('created_at', {ascending:true}),
   ]);
   if (r.error) { flash('Could not connect. Check your internet.'); return; }
   role = r.data || null;
   if (!role) { $('#deniedEmail').textContent = me; show('#denied'); stopLive(); return; }
   show('#app');
   const prevDue = S && S.due;
-  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || []; ideas = idq.data || []; ideaVotes = ivq.data || [];
+  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || []; ideas = idq.data || []; ideaVotes = ivq.data || []; plReqs = prq.data || [];
   if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
@@ -434,7 +496,7 @@ const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
 function startLive(){
   stopLive();
   channel = sb.channel('crew');
-  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts','mom_week','journal','ideas','idea_votes'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
+  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts','mom_week','journal','ideas','idea_votes','playlist_requests'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
   channel.subscribe();
 }
 function stopLive(){ if (channel) { sb.removeChannel(channel); channel = null; } }

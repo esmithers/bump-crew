@@ -347,6 +347,8 @@ a.nextup{color:inherit;text-decoration:none}
 .tfrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}.trackform input{background:#eceee9;color:#262a26}.trackform .btn{background:#c3a468;color:#262a26}
 @media(max-width:600px){.tfrow{grid-template-columns:minmax(0,1fr)}}
 .tracks li{position:relative}.tracks .rmtrack{position:absolute;top:6px;right:8px;border:0;background:none;color:#eceee9;opacity:.6;font-size:18px;line-height:1;cursor:pointer;padding:4px}
+.plinv{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 0 0}.plinv .btn{background:#1db954;color:#0b2a17}.plinv .note{color:inherit;opacity:.8}
+.plreqs{margin:0 0 14px;padding-left:20px}.plreqs li{margin:2px 0}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
 #scr-lists .pagehead .wrap{max-width:860px}
@@ -486,6 +488,7 @@ a.nextup{color:inherit;text-decoration:none}
   <h2>The Bump Crew soundtrack</h2><p class="sub" style="color:inherit;opacity:.75">A song for every week so far, plus everyone's picks.</p>
   <ol class="tracks" id="tracks"></ol>
   <form class="trackform" id="trackForm"><p class="tfh">Add a song to the soundtrack</p><div class="tfrow"><div><label for="tr-title">Song</label><input id="tr-title" maxlength="100" required autocomplete="off" placeholder="Mr. Brightside"></div><div><label for="tr-artist">Artist</label><input id="tr-artist" maxlength="100" required autocomplete="off" placeholder="The Killers"></div><button class="btn">Add it</button></div></form>
+  <p class="plinv" id="plInvWrap" hidden><button type="button" class="btn" id="plInvBtn">Invite me to the playlist</button><span class="note" id="plInvNote"></span></p>
   <p style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="btn" id="plLink" href="https://open.spotify.com/playlist/4EisdajSKWSJB0brMCFogd" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;background:#c3a468;color:#262a26">Laura &amp; Ellie's era: Yeahhh Becky ›</a><button class="btn" id="copyList">Copy the list</button> <span class="note" id="copyMsg" style="color:inherit;opacity:.75"></span></p>
 </div></section>
 </section>
@@ -638,6 +641,13 @@ a.nextup{color:inherit;text-decoration:none}
   <div class="card" id="revealBox" hidden><h3 style="margin:0 0 4px">The big reveal</h3><p class="note" style="margin:0 0 12px" id="revealState">When you're ready to share news (boy or girl, the name, anything), type it here. Everyone gets a sealed card on Home to open, and a notification.</p>
     <form class="post addrow" id="revealForm"><div><label for="rv-text">The news</label><input id="rv-text" maxlength="120" autocomplete="off" placeholder="It's a girl!"></div><button class="btn" id="rvBtn">Reveal to everyone</button></form>
     <p style="margin:10px 0 0" id="rvUndoWrap" hidden><button class="link" id="rvUndo">Take the reveal back</button></p></div>
+  <div class="card" id="spotBox" hidden><h3 style="margin:0 0 4px">Spotify playlist</h3>
+    <div id="spotOff"><p class="note" style="margin:0 0 12px">Connect your Spotify and the app makes a private "Bump Crew Soundtrack" playlist on your account, then keeps adding every song from the soundtrack.</p><button type="button" class="btn" id="spotConnect">Connect Spotify</button></div>
+    <div id="spotOn" hidden><p class="note" style="margin:0 0 10px">Private on your Spotify. People get in with an invite link from Spotify (Share, then Invite). Those links last 7 days.</p>
+      <p style="margin:0 0 12px"><a href="#" id="spotOpen" target="_blank" rel="noopener">Open the playlist in Spotify ›</a> · <button type="button" class="link" id="spotSync">Add any missing songs now</button></p>
+      <p style="margin:0 0 6px;font-weight:700" id="spotReqTitle">Waiting for an invite</p><ul class="plreqs" id="spotReqs"></ul>
+      <form class="post addrow" id="spotInvForm"><div><label for="sp-inv">Paste a new invite link from Spotify</label><input id="sp-inv" type="url" maxlength="500" placeholder="https://open.spotify.com/playlist/..." autocomplete="off"></div><button class="btn">Save link</button></form>
+      <p class="note" id="spotInvState" style="margin:8px 0 0"></p></div></div>
   <div class="card" id="viewAsBox" hidden><h3 style="margin:0 0 4px">See it as someone else</h3><p class="note" style="margin:0 0 12px">Preview what anyone on the crew sees. Their private things (like a private journal entry) stay private, and nothing you do while previewing is saved.</p>
     <form class="post addrow" id="viewAsForm"><div><label for="va-who">View as</label><select id="va-who"></select></div><button class="btn">Preview</button></form></div>
   <details class="card" id="detailsBox" hidden><summary>Pregnancy details</summary>
