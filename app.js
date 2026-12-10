@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v21';
+const APP_VER = 'bump-crew-v22';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -821,7 +821,7 @@ function renderViewAs(){
   box.hidden = !realAdmin();
   if (realAdmin()) {
     const cur = $('#va-who').value;
-    $('#va-who').innerHTML = '<option value="__crew">Any crew member (crew access)</option><option value="__crewadmin">Any crew member (admin access)</option>' + members.filter(m => m.email !== me).map(m => `<option value="${esc(m.email)}">${esc(m.display_name || m.email)} (${esc(REL[m.relation] || REL.crew)}${m.role === 'admin' ? ', admin' : ''})</option>`).join('');
+    $('#va-who').innerHTML = '<optgroup label="Sample people"><option value="__crew">Crew member (family &amp; friends)</option><option value="__crewadmin">Crew admin</option></optgroup><optgroup label="Real people">' + members.filter(m => m.email !== me).map(m => `<option value="${esc(m.email)}">${esc(m.display_name || m.email)} (${esc(REL[m.relation] || REL.crew)}${m.role === 'admin' ? ', admin' : ''})</option>`).join('') + '</optgroup>';
     if (cur) $('#va-who').value = cur;
   }
   document.body.classList.toggle('viewing', !!v);
