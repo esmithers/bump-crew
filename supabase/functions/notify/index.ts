@@ -31,7 +31,7 @@ const an = (t: string) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
 const KIND: Record<string, string> = { update: 'Update', appt: 'Appointment', first: 'First!', craving: 'Craving' };
 
 type Member = { email: string; display_name: string | null; relation: string };
-type Prefs = { email: string; updates: boolean; photos: boolean; appts: boolean; weekly: boolean };
+type Prefs = { email: string; updates: boolean; photos: boolean; appts: boolean; weekly: boolean; email_weekly?: boolean; email_instant?: boolean };
 
 function todayIn(tz: string, plusDays = 0): string {
   const d = new Date(Date.now() + plusDays * 864e5);
@@ -64,8 +64,30 @@ function pick(members: Member[], prefs: Record<string, Prefs>, opts: { category:
   }).map(m => m.email);
 }
 
+// Email through Resend (needs the RESEND_API_KEY function secret). Quietly skips if it isn't set.
+async function mail(to: string[], subject: string, html: string) {
+  const key = env('RESEND_API_KEY');
+  if (!key || !to.length) return 0;
+  let n = 0;
+  for (const addr of to) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: 'Bump Crew <hello@babylax.app>', to: [addr], subject, html }) });
+    if (r.ok) n++; else console.error('email failed', addr, r.status, await r.text());
+  }
+  return n;
+}
+const esc = (t: string) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+const shell = (title: string, inner: string) => `<div style="background:#eceee9;padding:24px 14px;color:#262a26"><div style="max-width:520px;margin:0 auto;background:#f8f8f4;border-radius:18px;padding:24px 22px;font:16px/1.55 Helvetica,Arial,sans-serif">
+<p style="font:700 12px Helvetica,Arial,sans-serif;color:#42584b;margin:0 0 6px;letter-spacing:.08em;text-transform:uppercase">The Bump Crew</p>
+<h1 style="font:400 28px/1.2 Georgia,serif;margin:0 0 14px">${esc(title)}</h1>${inner}
+<p style="margin:22px 0 0"><a href="${SITE}" style="background:#42584b;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">Open Bump Crew</a></p>
+<p style="font-size:13px;color:#6b716b;margin:18px 0 0">You can change which emails you get in the Crew tab of the app.</p></div></div>`;
+let prefsCache: Record<string, Prefs> = {};
+
 async function send(emails: string[], msg: { title: string; body: string; url: string; tag?: string }) {
   if (!emails.length) return 0;
+  const byEmail = emails.filter(e => prefsCache[e]?.email_instant === true);
+  if (byEmail.length) await mail(byEmail, msg.title, shell(msg.title, `<p style="margin:0">${esc(msg.body)}</p>`));
   const { data: subs } = await sb.from('push_subs').select('*').in('email', emails);
   let sent = 0;
   for (const s of subs ?? []) {
@@ -79,6 +101,35 @@ async function send(emails: string[], msg: { title: string; body: string; url: s
   return sent;
 }
 
+// The weekly email: what happened in the last 7 days, only what each person is allowed to see.
+async function digest(members: Member[], prefs: Record<string, Prefs>, settings: any, w: number, food: string) {
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [p, ph, f, mw] = await Promise.all([
+    sb.from('posts').select('*').gte('created_at', since).order('created_at'),
+    sb.from('photos').select('week,author_email').gte('created_at', since),
+    sb.from('firsts').select('title,happened_on').gte('created_at', since),
+    sb.from('mom_week').select('kind,text').eq('week', w - 1),
+  ]);
+  const name = (e: string) => members.find(m => m.email === e)?.display_name || e.split('@')[0];
+  const mom = settings.mom || 'Mom';
+  const KW: Record<string, string> = { craving: 'Craving', cant: "Can't stand", symptom: 'Symptom', mood: 'Mood', loving: 'Loving', sleep: 'Sleep', weird: 'Weirdest moment' };
+  let n = 0;
+  for (const m of members) {
+    if (prefs[m.email]?.email_weekly === false) continue;
+    const parent = m.relation === 'mom' || m.relation === 'partner';
+    const posts = (p.data ?? []).filter((x: any) => x.visibility === 'everyone' || (x.visibility === 'parents' && parent) || x.author_email === m.email);
+    const parts: string[] = [];
+    parts.push(`<p style="margin:0 0 14px">${esc(settings.nick || 'Baby')} is about the size of ${esc(an(food))}.</p>`);
+    const mwItems = (mw.data ?? []).map((x: any) => `<li><b>${esc(KW[x.kind] || x.kind)}:</b> ${esc(x.text)}</li>`);
+    if (mwItems.length) parts.push(`<h2 style="font:400 20px Georgia,serif;margin:16px 0 6px">Last week, ${esc(mom)} was…</h2><ul style="margin:0;padding-left:20px">${mwItems.join('')}</ul>`);
+    if (posts.length) parts.push(`<h2 style="font:400 20px Georgia,serif;margin:16px 0 6px">Updates</h2><ul style="margin:0;padding-left:20px">${posts.map((x: any) => `<li>${esc(clip(x.text, 200))} <span style="color:#6b716b">· ${esc(name(x.author_email))}</span></li>`).join('')}</ul>`);
+    if ((ph.data ?? []).length) parts.push(`<p style="margin:16px 0 0">${(ph.data ?? []).length === 1 ? 'A new bump photo was' : (ph.data ?? []).length + ' new bump photos were'} added.</p>`);
+    if ((f.data ?? []).length) parts.push(`<h2 style="font:400 20px Georgia,serif;margin:16px 0 6px">Firsts</h2><ul style="margin:0;padding-left:20px">${(f.data ?? []).map((x: any) => `<li>${esc(x.title)}</li>`).join('')}</ul>`);
+    n += await mail([m.email], `${w} weeks: this week with ${settings.nick || 'Baby'}`, shell(`${w} weeks today`, parts.join('')));
+  }
+  return n;
+}
+
 Deno.serve(async req => {
   const o = req.headers.get('Origin') || '';
   const cors = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : SITE, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -87,8 +138,18 @@ Deno.serve(async req => {
   const cfg = await config();
   // The app asks for the public key (safe to share) when someone turns notifications on.
   if (body.type === 'vapid') return new Response(JSON.stringify({ key: cfg.vapid_public }), { headers: { ...cors, 'content-type': 'application/json' } });
+  // "Send me a test": a signed-in person tests their own phone.
+  if (body.type === 'test') {
+    let email = '';
+    if (req.headers.get('x-bump-secret') === cfg.notify_secret) email = String(body.email || '');
+    else { const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); const { data } = await sb.auth.getUser(jwt); email = data?.user?.email?.toLowerCase() || ''; }
+    if (!email) return new Response('unauthorized', { status: 401, headers: cors });
+    const n = await send([email], { title: 'Bump Crew test', body: 'Notifications are working on this device. 🎉', url: './#crew', tag: 'test' });
+    return new Response(JSON.stringify({ sent: n }), { headers: { ...cors, 'content-type': 'application/json' } });
+  }
   if (!cfg.notify_secret || req.headers.get('x-bump-secret') !== cfg.notify_secret) return new Response('unauthorized', { status: 401 });
   const { members, prefs, settings } = await load();
+  prefsCache = prefs;
   const name = (email: string) => members.find(m => m.email === email)?.display_name || email.split('@')[0];
   let sent = 0;
 
@@ -123,6 +184,7 @@ Deno.serve(async req => {
         const who = settings.mom ? settings.mom + ' is' : "We're";
         const to = pick(members, prefs, { category: 'weekly', settings });
         sent += await send(to, { title: `${w} weeks today!`, body: `${who} ${w} weeks along. ${settings.nick || 'Baby'} is about the size of ${an(food)}.`, url: './#home', tag: 'week-' + w });
+        sent += await digest(members, prefs, settings, w, food);
       }
     }
   }

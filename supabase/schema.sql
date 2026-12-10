@@ -520,6 +520,10 @@ create policy posts_read on public.posts for select to authenticated using (
     or author_email = public.my_email()
     or (visibility = 'parents' and public.my_relation() in ('mom','partner'))));
 
+-- ---------- Email options ----------
+alter table public.notif_prefs add column if not exists email_weekly  boolean not null default true;
+alter table public.notif_prefs add column if not exists email_instant boolean not null default false;
+
 -- Nothing is readable without signing in.
 revoke all on public.members, public.settings, public.posts, public.guesses, public.reactions, public.photos from anon;
 revoke all on public.names, public.name_votes, public.todos, public.song_picks, public.letters, public.notes, public.notif_prefs, public.push_subs from anon;
