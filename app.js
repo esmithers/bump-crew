@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v19';
+const APP_VER = 'bump-crew-v20';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -436,7 +436,7 @@ function renderMiles(g){
 
 function renderFeed(){
   const list = [...posts].sort((a,b) => b.date.localeCompare(a.date) || String(b.created_at).localeCompare(String(a.created_at)));
-  $('#feed').innerHTML = list.length ? list.map(p => `<li><div class="meta"><span class="kind">${esc(KIND[p.kind] || 'Update')}</span><span>${esc(fmt(pd(p.date), {month:'short', day:'numeric', year:'numeric'}))}</span><span>· ${esc(who(p.author_email))}</span>${(p.author_email === me || isAdmin()) ? `<button class="link del" data-id="${esc(p.id)}">Delete</button>` : ''}</div><p>${esc(p.text)}</p>${reactBar(p.id)}</li>`).join('')
+  $('#feed').innerHTML = list.length ? list.map(p => `<li><div class="meta"><span class="kind">${esc(KIND[p.kind] || 'Update')}</span><span>${esc(fmt(pd(p.date), {month:'short', day:'numeric', year:'numeric'}))}</span><span>· ${esc(who(p.author_email))}</span>${p.visibility === 'me' ? '<span class="vis">Just you</span>' : p.visibility === 'parents' ? '<span class="vis">' + esc('Just ' + (S && S.mom && S.partner ? S.mom + ' & ' + S.partner : 'the parents')) + '</span>' : ''}${(p.author_email === me || isAdmin()) ? `<button class="link del" data-id="${esc(p.id)}">Delete</button>` : ''}</div><p>${esc(p.text)}</p>${p.visibility === 'me' ? '' : reactBar(p.id)}</li>`).join('')
     : '<li class="note">No updates yet. Be the first to post!</li>';
 }
 
@@ -580,7 +580,8 @@ $('#p-date').value = ymd(now());
 $('#postForm').addEventListener('submit', async e => {
   e.preventDefault(); const text = $('#p-text').value.trim(); if (!text) return;
   const b = $('#postForm .btn'); busy(b, true);
-  const { error } = await sb.from('posts').insert({ kind: $('#p-kind').value, date: $('#p-date').value, text, notify: $('#p-notify').value });
+  const who_ = $('#p-notify').value, vis = who_ === 'me' ? 'me' : who_ === 'parents' ? 'parents' : 'everyone', notify = who_ === 'quiet' || who_ === 'me' ? 'none' : who_ === 'parents' ? 'parents' : 'everyone';
+  const { error } = await sb.from('posts').insert({ kind: $('#p-kind').value, date: $('#p-date').value, text, notify, visibility: vis });
   busy(b, false);
   if (error) flash('Could not post. Try again.'); else { $('#p-text').value = ''; reload(); }
 });

@@ -352,6 +352,7 @@ a.nextup{color:inherit;text-decoration:none}
 .tabbar .deskonly{display:none}
 #scr-music .ptitle{color:#eceee9}
 body:has(#scr-music:not([hidden])){background:#262a26}
+.feed .vis{font-size:11.5px;font-weight:800;color:var(--rose);background:var(--lilac);border-radius:999px;padding:2px 8px}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
 #scr-lists .pagehead .wrap{max-width:860px}
@@ -550,7 +551,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
     <div class="row4">
       <div><label for="p-kind">Type</label><select id="p-kind"><option value="update">Update</option><option value="appt">Appointment</option><option value="first">First!</option><option value="craving">Craving</option></select></div>
       <div><label for="p-date">Date</label><input id="p-date" type="date" required></div>
-      <div><label for="p-notify">Notify</label><select id="p-notify"><option value="everyone">Everyone</option><option value="parents" id="p-notify-parents">Just the parents</option><option value="none">No one</option></select></div>
+      <div><label for="p-notify">Who sees it</label><select id="p-notify"><option value="everyone">Everyone</option><option value="quiet">Everyone, no notification</option><option value="parents" id="p-notify-parents">Just the parents</option><option value="me">Just me</option></select></div>
       <button class="btn">Post</button>
     </div>
   </form>
