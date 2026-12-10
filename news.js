@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-d', date: '2026-12-09', title: 'One-tap updates',
+    items: ['When there\u2019s a new version of Bump Crew, a banner shows up at the top. Tap Update and you\u2019re on it.'] },
   { id: '2026-12-09-c', date: '2026-12-09', title: 'Ideas, a journal, and Laura\'s week',
     items: [
       'New Ideas tab: share wishes, fixes and fun ideas, and +1 the ones you like.',

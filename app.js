@@ -1161,7 +1161,16 @@ if (!standalone) {
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#installBtn').hidden = false; });
 $('#installBtn').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#installBtn').hidden = true; });
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// Updates: when a new version of the app is published, offer a one-tap update.
+if ('serviceWorker' in navigator && !window.BUMP_DEMO) addEventListener('load', async () => {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reg = null; try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { return; }
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) $('#updBar').hidden = false; });
+  const check = () => { if (reg) reg.update().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(check, 30 * 60 * 1000);
+});
+$('#updGo').addEventListener('click', () => location.reload());
 
 // ---------- Start ----------
 const CFG = window.BUMP_CONFIG || {};
