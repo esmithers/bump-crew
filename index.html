@@ -306,6 +306,15 @@ main#app{position:relative;z-index:1;padding-bottom:calc(84px + env(safe-area-in
 .toggles input:disabled+span{color:var(--soft)}
 .toggles .prefrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 0}.toggles .plabel{font-size:16px;flex:1 1 200px}.toggles .psel{display:flex;flex-wrap:wrap;gap:6px 8px}.toggles .psel select{width:auto;min-height:40px;padding:6px 36px 6px 12px;font-size:15px;background-position:right 12px center}.toggles .psel select:disabled{opacity:.5}
 a.nextup{color:inherit;text-decoration:none}
+.flip{max-width:400px;margin:0 0 26px;padding:16px}@media(max-width:600px){.flip{max-width:none}.flipstage img{aspect-ratio:1/1}}
+@media(min-width:900px){.photolay:has(#flipCard:not([hidden])){display:grid;grid-template-columns:380px minmax(0,1fr);gap:28px;align-items:start}.photolay .flip{position:sticky;top:76px;margin:0}}.fliphead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 12px}.fliphead h2{font-size:24px;margin:0}
+.flipstage{position:relative;background:#fbfaf6;padding:10px 10px 0;border-radius:4px;box-shadow:0 12px 22px -16px rgba(20,28,22,.55),0 1px 3px rgba(20,28,22,.12)}
+.flipstage img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#d9ddd5;filter:grayscale(.15)}
+.flipwk{display:block;text-align:center;font:600 30px/1 var(--hand);color:#2f3a33;padding:10px 0 12px}
+.flipctl{display:grid;grid-template-columns:44px auto 44px minmax(0,1fr);gap:10px;align-items:center;margin-top:14px}
+.flipnav{width:44px;height:44px;border-radius:50%;border:0;background:var(--lilac);font-weight:900;font-size:22px;cursor:pointer;color:var(--ink)}.flipnav:disabled{opacity:.4}
+.flipctl input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-color:var(--rose)}
+#flipPlay{min-width:96px}
 .tlbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px}.wkpick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--soft)}.wkpick select{width:auto;min-width:96px}
 .firsts{margin-top:44px}.firsts h2{margin:0}.firstform{margin:14px 0}.firstform.addrow{grid-template-columns:minmax(0,1fr) 180px}.firstform .btn{grid-column:1/-1;justify-self:start;padding:0 28px}
 .firstlist{list-style:none;margin:0;padding:0 0 0 22px;border-left:2px solid var(--line);display:grid;gap:14px}
@@ -607,7 +616,14 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 <div class="band" style="padding-top:8px"><div class="wrap">
   <div class="tlbar"><label class="btn upl" for="tlIn" id="tlBtn">Add this week's photo</label><input type="file" id="tlIn" accept="image/*" hidden><label class="wkpick">For week <select id="tlWeek" aria-label="Which week the photo is from"></select></label></div>
   <p class="note" style="margin:-8px 0 18px">Got an older bump photo or an ultrasound? Pick its week first.</p>
+  <div class="photolay">
+  <section class="card flip" id="flipCard" hidden aria-labelledby="flipTitle">
+    <div class="fliphead"><h2 id="flipTitle">Watch the bump grow</h2><span class="note" id="flipCount"></span></div>
+    <div class="flipstage"><img id="flipImg" alt=""><span class="flipwk" id="flipWk" aria-live="polite"></span></div>
+    <div class="flipctl"><button type="button" class="flipnav" id="flipPrev" aria-label="Earlier week">&#8249;</button><button type="button" class="btn" id="flipPlay">Play</button><button type="button" class="flipnav" id="flipNext" aria-label="Later week">&#8250;</button><input type="range" id="flipRange" min="0" max="1" value="0" aria-label="Which week"></div>
+  </section>
   <ol class="timeline" id="timeline"></ol>
+  </div>
   <section class="firsts" id="firstsSec" aria-labelledby="firstsTitle">
     <h2 id="firstsTitle">Baby's firsts</h2>
     <p class="sub">The moments worth remembering, in order.</p>

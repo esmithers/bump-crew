@@ -727,7 +727,7 @@ function route(){
   document.querySelectorAll('#tabbar a').forEach(a => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (t !== lastTab) { toTop(); lastTab = t; }
   if (t === 'updates') { store.set(`bc:seen:${me}`, String(Date.now())); renderUnread(); }
-  if (t === 'photos' && S) renderTimeline();
+  if (t === 'photos' && S) renderTimeline(); else if (flipT) flipStop();
   if (t === 'home') drawForest();
   if (t === 'feed') { feedPageN = 40; renderFeedPage(); }
   if (t === 'stats') drawTape();
@@ -842,8 +842,48 @@ async function renderTimeline(){
   for (const el of document.querySelectorAll('#timeline [data-img]')) {
     const url = photoUrls[el.dataset.img] || await photoUrl(el.dataset.img);
     if (/^(https:|blob:|data:image)/.test(url)) { const img = document.createElement('img'); img.src = url; img.alt = 'Bump photo'; img.loading = 'lazy'; el.replaceWith(img); }
-  }
+  }  renderFlip();
 }
+// ---------- Flipbook: watch the bump grow ----------
+// One photo per week (the newest from that week), oldest first. Shown once there are two weeks to flip between.
+let flipFrames = [], flipI = -1, flipT = null;
+function renderFlip(){
+  const byW = {};
+  [...photos].sort((a, b) => stamp(a.created_at) - stamp(b.created_at)).forEach(p => { if (photoUrls[p.path]) byW[p.week] = p; });
+  const frames = Object.keys(byW).map(Number).sort((a, b) => a - b).map(w => ({ w, path: byW[w].path }));
+  const same = frames.length === flipFrames.length && frames.every((f, i) => f.path === flipFrames[i].path);
+  flipFrames = frames; $('#flipCard').hidden = frames.length < 2;
+  if (frames.length < 2) { flipStop(); return; }
+  if (!same || flipI < 0) flipI = frames.length - 1;
+  const r = $('#flipRange'); r.max = String(frames.length - 1);
+  $('#flipCount').textContent = 'Weeks ' + frames[0].w + ' to ' + frames[frames.length - 1].w;
+  flipShow(Math.min(flipI, frames.length - 1));
+}
+function flipShow(i){
+  const f = flipFrames[i]; if (!f) return; flipI = i;
+  const img = $('#flipImg'), url = photoUrls[f.path] || '';
+  if (/^(https:|blob:|data:image)/.test(url) && img.getAttribute('src') !== url) img.src = url;
+  img.alt = 'Bump photo, week ' + f.w;
+  $('#flipWk').textContent = 'Week ' + f.w;
+  const r = $('#flipRange'); r.value = String(i); r.setAttribute('aria-valuetext', 'Week ' + f.w);
+  $('#flipPrev').disabled = i <= 0; $('#flipNext').disabled = i >= flipFrames.length - 1;
+}
+function flipStop(){ clearInterval(flipT); flipT = null; $('#flipPlay').textContent = 'Play'; $('#flipPlay').setAttribute('aria-pressed', 'false'); }
+function flipPlay(){
+  if (flipT) { flipStop(); return; }
+  if (flipI >= flipFrames.length - 1) flipShow(0);
+  $('#flipPlay').textContent = 'Pause'; $('#flipPlay').setAttribute('aria-pressed', 'true');
+  // Slower when someone prefers less motion, so each week can be taken in.
+  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1600 : 700;
+  flipT = setInterval(() => { if (flipI >= flipFrames.length - 1) { flipStop(); return; } flipShow(flipI + 1); }, ms);
+}
+// Warm the cache so playback doesn't stutter on a phone.
+const flipWarm = () => flipFrames.forEach(f => { const u = photoUrls[f.path]; if (u) { const i = new Image(); i.src = u; } });
+$('#flipPlay').addEventListener('click', () => { flipWarm(); flipPlay(); });
+$('#flipPrev').addEventListener('click', () => { flipStop(); flipShow(flipI - 1); });
+$('#flipNext').addEventListener('click', () => { flipStop(); flipShow(flipI + 1); });
+$('#flipRange').addEventListener('input', e => { flipStop(); flipShow(Number(e.target.value)); });
+$('#flipCard').addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowLeft' && flipI > 0) { e.preventDefault(); flipStop(); flipShow(flipI - 1); } if (e.key === 'ArrowRight' && flipI < flipFrames.length - 1) { e.preventDefault(); flipStop(); flipShow(flipI + 1); } });
 $('#timeline').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.add) { $('#tlIn').click(); return; }
