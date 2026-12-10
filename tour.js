@@ -73,6 +73,10 @@
     if (parent) L.push({ tab: 'lists', prep: () => { const b = $('#scr-lists .seg [data-pane=names]'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); },
       sel: ['#nameForm'], req: true, title: 'Names, just between you',
       text: `Suggest a name here. Tick \u201cJust us\u201d and only you and ${other} will ever see it. Leave it unticked to share it with the crew.` });
+    L.push({ tab: 'crew', sel: ['#faces'], req: true, title: nick ? nick + '\u2019s crew' : 'The crew',
+      text: $('#faces [data-act=photo]') ? 'Everyone on the crew, with their people and pets. Tap a card to see it bigger. Add your own photo, and the people and pets you bring along, from your card.' : 'Everyone on the crew. Tap a card to see it bigger.' });
+    if ($('#meCard') && !$('#meCard').hidden) L.push({ tab: 'crew', sel: ['#meCard'], req: true, title: 'Your profile',
+      text: 'Your photo, your name, and how you\u2019re related to the baby. It\u2019s saved to you, so it\u2019s the same on every phone.' });
     L.push({ tab: 'crew', sel: ['#notifCard'], req: true, title: 'Notifications',
       text: 'Turn on notifications for this phone, then pick what you hear about and how: phone, email or both, right away or in a roundup.' });
     if (admin) L.push({ tab: 'crew', sel: ['#inviteForm'], req: true, title: 'Invite someone',
@@ -199,6 +203,7 @@
     let tries = 0;
     polling = setInterval(() => {
       if (++tries > 150) { clearInterval(polling); polling = null; return; } // ~60s
+      if (typeof window.BUMP_HOLD_TOUR === 'function' && window.BUMP_HOLD_TOUR()) { tries = 0; return; } // the welcome card goes first
       if (!ready()) return;
       clearInterval(polling); polling = null;
       if (lsGet(KEY(getMe())) || inView()) return;

@@ -1,5 +1,12 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-10-a', date: '2026-12-10', title: 'Baby Lax\u2019s crew, with faces',
+    items: [
+      'The Crew tab is now a wall of faces: everyone who loved this baby first, with their own round photo.',
+      'Add your photo, and the people and pets you bring along: your kids, your partner, your dog. Tap anyone\u2019s card to see them bigger.',
+      'Tell us how you\u2019re related to the baby (Grandma on Laura\u2019s side, Family friend, Aunt\u2026). It shows under your name. You\u2019ll get a quick hello card to fill it in once, and you can change it any time in the new \u201cYou\u201d card on the Crew tab.',
+      'Little faces now show up next to names in the crew feed and on Updates.'
+    ] },
   { id: '2026-12-09-t', date: '2026-12-09', title: 'Watch the bump grow, and help when the baby comes',
     items: [
       'Photos has a flipbook now. Once there are two weeks of bump photos, tap Play and watch the bump grow, week by week.',

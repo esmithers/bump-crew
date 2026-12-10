@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v33';
+const APP_VER = 'bump-crew-v34';
 // The app lives at babylax.app. Older addresses forward there.
 // Branch previews (like fable.babylax.pages.dev) stay put so they can be tried out.
 if ((location.hostname === 'babylax.pages.dev' || /\.netlify\.app$/.test(location.hostname))) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
@@ -53,7 +53,7 @@ const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester s
 const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
 
 // ---------- State ----------
-let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], ideas = [], ideaVotes = [], plReqs = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], ideas = [], ideaVotes = [], plReqs = [], S = null, posts = [], guesses = [], members = [], faces = [], facesOK = false, profOK = false, viewWk = null, booted = false, channel = null;
 const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
 const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 // "View as": admins can preview the app as anyone on the crew list. Only the page's layout changes;
@@ -123,7 +123,7 @@ function render(){
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
-  renderCrew(); renderStatus(); renderViewAs(); renderSpotAdmin();
+  renderCrew(); renderMeCard(); renderStatus(); renderViewAs(); renderSpotAdmin(); hydrateFaces();
   if (!has) return;
   const g = gest(S.due), nick = S.nick || 'Baby', mom = S.mom || '';
   document.title = mom ? (S.partner ? mom + ' & ' + S.partner : mom) + ' · Bump Crew' : 'Bump Crew';
@@ -140,7 +140,7 @@ function render(){
   if (viewWk === null) viewWk = sw;
   if (statWk === null) statWk = sw;
   renderStat(g);
-  renderWeek(g); renderMiles(g); renderFeed(); renderJournal(); renderGuesses(); renderFun(g);
+  renderWeek(g); renderMiles(g); renderFeed(); renderJournal(); renderGuesses(); renderFun(g); hydrateFaces();
 }
 
 // ---------- Stats ----------
@@ -424,10 +424,10 @@ async function renderPhoto(w, isNow){
   if (box.dataset.path !== ph.path) return;
   box.innerHTML = url && /^(https:|blob:|data:image)/.test(url) ? `<img src="${esc(url)}" alt="Bump photo, week ${w}"><div class="cap">Added by ${esc(who(ph.author_email))}${(ph.author_email === me || isAdmin()) ? ` · <button class="link delph" data-id="${esc(ph.id)}" data-path="${esc(ph.path)}">Remove</button>` : ''}</div>` : '<p class="note">Could not load the photo.</p>';
 }
-function shrink(file){
+function shrink(file, m = 1600){
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('resize')), 'image/jpeg', .85); };
+    img.onload = () => { const k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('resize')), 'image/jpeg', .85); };
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('read')); };
     img.src = u;
   });
@@ -443,7 +443,7 @@ function renderMiles(g){
 
 function renderFeed(){
   const list = [...posts].sort((a,b) => b.date.localeCompare(a.date) || String(b.created_at).localeCompare(String(a.created_at)));
-  $('#feed').innerHTML = list.length ? list.map(p => `<li><div class="meta"><span class="kind">${esc(KIND[p.kind] || 'Update')}</span><span>${esc(fmt(pd(p.date), {month:'short', day:'numeric', year:'numeric'}))}</span><span>· ${esc(who(p.author_email))}</span>${p.visibility === 'me' ? '<span class="vis">Just you</span>' : p.visibility === 'parents' ? '<span class="vis">' + esc('Just ' + (S && S.mom && S.partner ? S.mom + ' & ' + S.partner : 'the parents')) + '</span>' : ''}${(p.author_email === me || isAdmin()) ? `<button class="link del" data-id="${esc(p.id)}">Delete</button>` : ''}</div><p>${esc(p.text)}</p>${p.visibility === 'me' ? '' : reactBar(p.id)}</li>`).join('')
+  $('#feed').innerHTML = list.length ? list.map(p => `<li><div class="meta"><span class="kind">${esc(KIND[p.kind] || 'Update')}</span><span>${esc(fmt(pd(p.date), {month:'short', day:'numeric', year:'numeric'}))}</span><span>· ${faceOf(p.author_email) ? av(faceOf(p.author_email).path, '', 'xs', '', '') : ''}${esc(who(p.author_email))}</span>${p.visibility === 'me' ? '<span class="vis">Just you</span>' : p.visibility === 'parents' ? '<span class="vis">' + esc('Just ' + (S && S.mom && S.partner ? S.mom + ' & ' + S.partner : 'the parents')) + '</span>' : ''}${(p.author_email === me || isAdmin()) ? `<button class="link del" data-id="${esc(p.id)}">Delete</button>` : ''}</div><p>${esc(p.text)}</p>${p.visibility === 'me' ? '' : reactBar(p.id)}</li>`).join('')
     : '<li class="note">No updates yet. Be the first to post!</li>';
 }
 
@@ -461,23 +461,196 @@ function renderGuesses(){
   if (mine && !f.dataset.filled) { $('#g-date').value = mine.date; $('#g-lb').value = mine.lb; $('#g-oz').value = mine.oz || 0; $('#g-extra').value = mine.extra || ''; f.dataset.filled = '1'; }
 }
 
-function renderCrew(){
-  const l = [...members].sort((a,b) => (a.role === b.role ? 0 : a.role === 'admin' ? -1 : 1) || String(a.display_name).localeCompare(String(b.display_name)));
-  $('#crew').innerHTML = l.map(m => {
-    const nm = esc(m.display_name || m.email.split('@')[0]), adm = m.role === 'admin' ? '<span class="kind">Admin</span>' : '';
-    if (!isAdmin()) return `<li><div class="who"><b>${nm}</b>${adm}<span class="kind">${esc(REL[m.relation] || REL.crew)}</span></div></li>`;
-    const sel = `<select class="rel" data-email="${esc(m.email)}" aria-label="Who ${nm} is to mom">${Object.entries(REL).map(([v,t]) => `<option value="${v}"${(m.relation||'crew') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-    const rm = m.email !== me ? `<button class="link resend" data-email="${esc(m.email)}">Resend invite</button><button class="link rm" data-email="${esc(m.email)}">Remove</button>` : '<span class="you">You</span>';
-    return `<li><div class="who"><b>${nm}</b>${adm}<span class="e">${esc(m.email)}</span></div><div class="ctl">${sel}${rm}</div></li>`;
-  }).join('');
+// ---------- Crew faces: photos, people and pets, and how everyone is related to the baby ----------
+const KIN = [['grandma','Grandma'],['grandpa','Grandpa'],['great_grandma','Great-grandma'],['great_grandpa','Great-grandpa'],['aunt','Aunt'],['uncle','Uncle'],['cousin','Cousin'],['godparent','Godparent'],['friend','Family friend'],['other','Other']];
+const FKIND = { pet: 'Pet', kid: 'Child', partner: 'Partner', other: 'Someone special' };
+const isUrl = u => /^(https:|blob:|data:image)/.test(u || '');
+const memberOf = e => members.find(m => m.email === e) || { email: e };
+const dispName = m => m.display_name || String(m.email).split('@')[0];
+const faceOf = e => faces.find(f => f.email === e && f.kind === 'me') || null;
+const peopleOf = e => faces.filter(f => f.email === e && f.kind !== 'me');
+const initials = n => { const w = String(n).replace(/\(.*?\)/g, '').trim().split(/\s+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+const tint = n => 't' + (1 + [...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3);
+// A round photo, or an initials circle until the photo is ready. hydrateFaces() swaps in photos fetched with signed URLs.
+function av(path, label, cls, alt, fallback){
+  const url = path && photoUrls[path], inner = fallback != null ? fallback : `<span aria-hidden="true">${esc(initials(label))}</span>`;
+  if (isUrl(url)) return `<span class="av ${cls}"><img src="${esc(url)}" alt="${esc(alt || '')}" loading="lazy"></span>`;
+  return `<span class="av ${cls} ${tint(label)}"${path ? ` data-fp="${esc(path)}" data-alt="${esc(alt || '')}"` : ''}>${inner}</span>`;
 }
+async function hydrateFaces(){
+  try {
+    const els = [...document.querySelectorAll('[data-fp]')], need = [...new Set(els.map(e => e.dataset.fp))].filter(x => !photoUrls[x]);
+    if (need.length) { const { data } = await sb.storage.from('bump').createSignedUrls(need, 3600); (data || []).forEach(d => { if (d && d.path && d.signedUrl) photoUrls[d.path] = d.signedUrl; }); }
+    els.forEach(e => { const u = photoUrls[e.dataset.fp]; if (isUrl(u)) { const i = document.createElement('img'); i.src = u; i.alt = e.dataset.alt || ''; i.loading = 'lazy'; e.replaceChildren(i); e.removeAttribute('data-fp'); } });
+  } catch (err) {}
+}
+const relLabel = m => m.relation === 'mom' ? 'Mom' : m.relation === 'partner' ? (S && S.born ? 'Dad' : 'Dad-to-be') : '';
+const sideLabel = v => v === 'mom' ? ((S && S.mom) || 'Mom') + '’s side' : v === 'dad' ? ((S && S.partner) || 'Dad') + '’s side' : v === 'both' ? 'Both sides' : '';
+const kinTitle = m => m.kin === 'other' && m.kin_note ? m.kin_note : (KIN.find(k => k[0] === m.kin) || [, ''])[1];
+const kinLine = m => [kinTitle(m), sideLabel(m.kin_side)].filter(Boolean).join(' · ');
+const isParentM = m => m.relation === 'mom' || m.relation === 'partner';
+function fillKin(kinEl, sideEl, m){
+  kinEl.innerHTML = '<option value="">Not sure yet</option>' + KIN.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  sideEl.innerHTML = '<option value="">Choose a side</option>' + ['mom', 'dad', 'both'].map(v => `<option value="${v}">${esc(sideLabel(v))}</option>`).join('');
+  kinEl.value = m.kin || ''; sideEl.value = m.kin_side || '';
+}
+const faceOrder = (a, b) => { const r = m => m.relation === 'mom' ? 0 : m.relation === 'partner' ? 1 : 2; return r(a) - r(b) || dispName(a).localeCompare(dispName(b)); };
+
+function renderCrew(){
+  const nick = (S && S.nick) || 'Baby';
+  $('#crewTitle').textContent = nick + '’s crew';
+  const l = [...members].sort(faceOrder);
+  $('#faces').innerHTML = l.map(m => {
+    const nm = dispName(m), mine = m.email === me, f = faceOf(m.email), ppl = peopleOf(m.email), rl = relLabel(m), kl = kinLine(m);
+    const shown = ppl.slice(0, 4), more = ppl.length - shown.length;
+    const people = ppl.length ? `<span class="fp">${shown.map(x => `<span class="pp">${av(x.path, x.name, 'sm', x.name + (x.kind === 'pet' ? ', pet' : ''))}<i>${esc(x.name)}</i></span>`).join('')}${more > 0 ? `<span class="pp more" aria-label="${more} more">+${more}</span>` : ''}</span>` : '';
+    const acts = mine ? `<div class="fmine">${facesOK ? `<button type="button" class="link" data-act="photo">${f ? 'Change photo' : 'Add your photo'}</button><button type="button" class="link" data-act="person">Add a person or pet</button>` : ''}${profOK && !isParentM(m) && !m.kin ? '<button type="button" class="link nudge" data-act="kin">Say how you’re related</button>' : ''}</div>` : '';
+    return `<li class="fcard${rl ? ' first' : ''}"><button type="button" class="fopen" data-email="${esc(m.email)}" aria-label="${esc(nm + (mine ? ' (you)' : '') + ', open card')}">${av(f && f.path, nm, 'lg', f ? 'Photo of ' + nm : '')}<b class="fn">${esc(nm)}</b>${rl ? `<span class="fr">${esc(rl)}</span>` : ''}${kl ? `<span class="fk">${esc(kl)}</span>` : !rl ? '<span class="fk">Crew</span>' : ''}${people}</button>${acts}</li>`;
+  }).join('');
+  // The plain list is now the admin's "Manage the crew" card.
+  $('#crewBox').hidden = !isAdmin();
+  $('#crew').innerHTML = isAdmin() ? l.map(m => {
+    const nm = esc(dispName(m));
+    const sel = `<select class="rel" data-email="${esc(m.email)}" aria-label="Who ${nm} is to mom">${Object.entries(REL).map(([v,t]) => `<option value="${v}"${(m.relation||'crew') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+    const kin = profOK && !isParentM(m) ? `<span class="kinsel"><select class="kinpick" data-email="${esc(m.email)}" data-f="kin" aria-label="What ${nm} is to the baby">${'<option value="">Kin: not set</option>' + KIN.map(([v, t]) => `<option value="${v}"${m.kin === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><select class="kinpick" data-email="${esc(m.email)}" data-f="kin_side" aria-label="Which side ${nm} is on">${'<option value="">Side: not set</option>' + ['mom', 'dad', 'both'].map(v => `<option value="${v}"${m.kin_side === v ? ' selected' : ''}>${esc(sideLabel(v))}</option>`).join('')}</select></span>` : '';
+    const rm = m.email !== me ? `<button class="link resend" data-email="${esc(m.email)}">Resend invite</button><button class="link rm" data-email="${esc(m.email)}">Remove</button>` : '<span class="you">You</span>';
+    return `<li><div class="who"><b>${nm}</b>${m.role === 'admin' ? '<span class="kind">Admin</span>' : ''}<span class="e">${esc(m.email)}</span></div><div class="ctl">${sel}${kin}${rm}</div></li>`;
+  }).join('') : '';
+  if ($('#faceView').open) renderFaceView();
+}
+
+// The big card for one person.
+let faceViewEmail = null;
+function renderFaceView(){
+  const m = memberOf(faceViewEmail), nm = dispName(m), f = faceOf(m.email), ppl = peopleOf(m.email), mine = m.email === me, rl = relLabel(m), kl = kinLine(m);
+  const rmBtn = x => (mine || realAdmin()) && facesOK ? `<button type="button" class="link rmface" data-id="${esc(x.id)}" data-path="${esc(x.path)}" aria-label="Remove ${esc(x.name)}">Remove</button>` : '<span></span>';
+  $('#faceViewBody').innerHTML = `<button type="button" class="fdx" data-close aria-label="Close">×</button>
+    ${av(f && f.path, nm, 'xl', f ? 'Photo of ' + nm : '')}
+    <div><h2 class="fn" id="fv-h">${esc(nm)}</h2>${rl ? `<div class="fr">${esc(rl)}</div>` : ''}${kl ? `<span class="kpill">${esc(kl)}</span>` : ''}${m.kin_note && m.kin !== 'other' ? `<div class="fk" style="margin-top:4px">${esc(m.kin_note)}</div>` : ''}</div>
+    ${mine && facesOK ? `<p class="frow" style="justify-content:center;margin:0"><button type="button" class="link" data-act="photo">${f ? 'Change photo' : 'Add your photo'}</button>${f ? '<button type="button" class="link rmface" data-id="' + esc(f.id) + '" data-path="' + esc(f.path) + '">Remove my photo</button>' : ''}<button type="button" class="link" data-act="person">Add a person or pet</button></p>` : ''}
+    ${ppl.length ? `<h4>${esc(nm.split(' ')[0])}’s people and pets</h4><ul class="plist">${ppl.map(x => `<li>${av(x.path, x.name, 'md', x.name + (x.kind === 'pet' ? ', pet' : ''))}<div><b>${esc(x.name)}</b><span class="s">${esc(FKIND[x.kind] || 'Someone special')}${x.note ? ' · ' + esc(x.note) : ''}</span></div>${rmBtn(x)}</li>`).join('')}</ul>` : `<p class="note" style="margin:0">${mine ? 'Add the people and pets you bring along.' : 'No people or pets added yet.'}</p>`}`;
+  $('#faceView').setAttribute('aria-labelledby', 'fv-h');
+  hydrateFaces();
+}
+function openFaceView(email){ faceViewEmail = email; renderFaceView(); const d = $('#faceView'); if (!d.open) d.showModal(); }
+$('#faces').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (act) { faceAct(act.dataset.act); return; }
+  const o = e.target.closest('.fopen'); if (o) openFaceView(o.dataset.email);
+});
+$('#faceView').addEventListener('click', async e => {
+  if (e.target === $('#faceView') || e.target.closest('[data-close]')) { $('#faceView').close(); return; }
+  const act = e.target.closest('[data-act]'); if (act) { faceAct(act.dataset.act); return; }
+  const b = e.target.closest('.rmface'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
+  await removeFace(b.dataset.id, b.dataset.path);
+});
+function faceAct(a){
+  if (a === 'photo') $('#faceMeIn').click();
+  else if (a === 'person') { $('#faceView').close(); $('#faceAddForm').reset(); $('#faceAdd').showModal(); $('#fa-file').focus(); }
+  else if (a === 'kin') { $('#meCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); $('#mc-kin').focus({ preventScroll: true }); }
+}
+document.addEventListener('click', e => { if (e.target.matches('dialog.fdlg') && e.target.id !== 'welcomeDlg') e.target.close(); const c = e.target.closest('dialog [data-close]'); if (c && c.closest('dialog').id !== 'faceView') c.closest('dialog').close(); });
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+async function removeFace(id, path){
+  await sb.storage.from('bump').remove([path]);
+  const { error } = await sb.from('crew_faces').delete().eq('id', id);
+  if (error) flash('Could not remove that'); else { flash('Removed'); await loadAll(); }
+}
+// Profile photo: one per person. Upload the new one, drop the old row, add the new row, then tidy the old file.
+async function setMyPhoto(f){
+  if (!f || !facesOK) return false;
+  flash('Uploading…');
+  try {
+    const blob = await shrink(f, 800), path = `faces/${uid()}.jpg`, old = faceOf(me);
+    const up = await sb.storage.from('bump').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    if (old) { const d = await sb.from('crew_faces').delete().eq('id', old.id); if (d.error) { sb.storage.from('bump').remove([path]); throw d.error; } }
+    const ins = await sb.from('crew_faces').insert({ kind: 'me', name: dispName(memberOf(me)).slice(0, 40), path });
+    if (ins.error) { sb.storage.from('bump').remove([path]); throw ins.error; }
+    if (old) sb.storage.from('bump').remove([old.path]);
+    flash('Photo updated'); await loadAll(); return true;
+  } catch (err) { flash('Could not upload that photo'); return false; }
+}
+$('#faceMeIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; setMyPhoto(f); });
+$('#faceAddForm').addEventListener('submit', async e => {
+  e.preventDefault(); const f = $('#fa-file').files[0], name = $('#fa-name').value.trim(); if (!f || !name) return;
+  const b = $('#faBtn'); busy(b, true);
+  try {
+    const blob = await shrink(f, 800), path = `faces/${uid()}.jpg`;
+    const up = await sb.storage.from('bump').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+    const ins = await sb.from('crew_faces').insert({ kind: $('#fa-kind').value, name, note: $('#fa-note').value.trim() || null, path });
+    if (ins.error) { sb.storage.from('bump').remove([path]); throw ins.error; }
+    $('#faceAdd').close(); flash('Added ' + name); await loadAll(); openFaceView(me);
+  } catch (err) { flash('Could not add them. Try again.'); }
+  busy(b, false);
+});
+
+// "You" card: your photo, name, and how you're related to the baby. Saved on your member row, so it follows you to any device.
+function renderMeCard(){
+  const m = memberOf(me), card = $('#meCard'), f = faceOf(me);
+  card.hidden = !(facesOK || profOK) || !members.some(x => x.email === me);
+  if (card.hidden) return;
+  $('#mcAv').innerHTML = av(f && f.path, dispName(m), 'lg', f ? 'Your photo' : '');
+  $('#mcName').textContent = dispName(m);
+  $('#mcSub').textContent = relLabel(m) || kinLine(m) || 'Crew';
+  $('#mcPhotoBtns').hidden = !facesOK; $('#mcPhoto').textContent = f ? 'Change photo' : 'Add your photo'; $('#mcRmPhoto').hidden = !f; if (f) { $('#mcRmPhoto').dataset.id = f.id; $('#mcRmPhoto').dataset.path = f.path; }
+  $('#meForm').hidden = !profOK;
+  $('#mc-kinWrap').hidden = isParentM(m);
+  if (profOK && !$('#meForm').contains(document.activeElement)) { $('#mc-name').value = dispName(m); fillKin($('#mc-kin'), $('#mc-side'), m); $('#mc-note').value = m.kin_note || ''; }
+}
+$('#mcPhoto').addEventListener('click', () => $('#faceMeIn').click());
+$('#mcRmPhoto').addEventListener('click', async e => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Remove photo'; }, 4000); return; } delete b.dataset.armed; b.textContent = 'Remove photo'; await removeFace(b.dataset.id, b.dataset.path); });
+async function saveProfile(name, kin, side, note){
+  const par = isParentM(memberOf(me));
+  const { error } = await sb.rpc('set_my_profile', { name, side: par ? null : (side || null), kin: par ? null : (kin || null), note: par ? null : (note || null) });
+  return !error;
+}
+$('#meForm').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('#mcBtn'); busy(b, true);
+  const ok = await saveProfile($('#mc-name').value.trim(), $('#mc-kin').value, $('#mc-side').value, $('#mc-note').value.trim());
+  busy(b, false); if (ok) { flash('Saved'); await loadAll(); } else flash('Could not save that. Try again.');
+});
+
+// First-hello welcome: name, how you're related, optional photo. Skippable, shown once per person (remembered on the member row, and locally as a backup).
+let welcomeOpen = false, welcomedNow = false;
+window.BUMP_HOLD_TOUR = () => welcomeOpen;
+const wlKey = () => 'bc:welcome:' + me;
+function maybeWelcome(){
+  if (welcomedNow || welcomeOpen || !profOK || viewMember() || !me) return;
+  const m = memberOf(me); if (!members.some(x => x.email === me) || m.profile_done_at || store.get(wlKey())) return;
+  welcomedNow = true;
+  const d = $('#welcomeDlg'), par = isParentM(m), existing = !!store.get('bc:tour:' + me);
+  $('#wl-name').value = dispName(m); fillKin($('#wl-kin'), $('#wl-side'), m); $('#wl-note').value = m.kin_note || '';
+  $('#wl-kinWrap').hidden = par; $('#wl-photoWrap').hidden = !facesOK; $('#wl-photo').value = '';
+  $('#wl-h').textContent = existing ? 'Tell the crew about you' : 'Welcome to ' + ((S && S.nick) || 'Baby') + '’s crew';
+  $('#wl-sub').textContent = par ? 'Add your name and, if you like, a photo. You can change them any time on the Crew tab.' : 'Your name, how you’re related to the baby, and a photo if you like. You can change it any time on the Crew tab.';
+  welcomeOpen = true; d.classList.toggle('dock', existing);
+  if (existing) d.show(); else d.showModal();
+  if (!existing) $('#wl-name').focus();
+}
+function closeWelcome(){ welcomeOpen = false; const d = $('#welcomeDlg'); d.close(); d.classList.remove('dock'); if (window.BumpTour) BumpTour.maybeAutoStart(); }
+$('#wlSkip').addEventListener('click', async () => { store.set(wlKey(), '1'); closeWelcome(); await sb.rpc('skip_my_profile'); });
+$('#welcomeDlg').addEventListener('cancel', e => { e.preventDefault(); $('#wlSkip').click(); });
+$('#welcomeForm').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('#wlBtn'); busy(b, true);
+  const ok = await saveProfile($('#wl-name').value.trim(), $('#wl-kin').value, $('#wl-side').value, $('#wl-note').value.trim());
+  if (!ok) { busy(b, false); flash('Could not save that. Try again.'); return; }
+  store.set(wlKey(), '1');
+  const f = !$('#wl-photoWrap').hidden && $('#wl-photo').files[0]; closeWelcome(); busy(b, false);
+  flash('Welcome to the crew'); if (f) await setMyPhoto(f); else await loadAll();
+});
+$('#crew').addEventListener('change', async e => {
+  const k = e.target.closest('.kinpick'); if (!k) return;
+  const { error } = await sb.from('members').update({ [k.dataset.f]: k.value || null }).eq('email', k.dataset.email);
+  if (error) flash('Could not update'); else { flash('Updated'); reload(); }
+});
 
 function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-partner').value = S.partner || ''; $('#e-due').value = S.due || ''; $('#e-nick').value = S.nick || ''; $('#e-born').value = S.born || ''; $('#e-pets').value = petsText(petList()); $('#e-name').value = S.baby_name || ''; $('#e-time').value = S.birth_time || ''; $('#e-lb').value = S.birth_lb ?? ''; $('#e-oz').value = S.birth_oz ?? ''; $('#e-len').value = S.birth_len ?? ''; }
 
 // ---------- Data ----------
 async function loadAll(){
   if (!sb || !me) return;
-  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr, idq, ivq, prq] = await Promise.all([
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr, idq, ivq, prq, cfq, prf] = await Promise.all([
     sb.rpc('my_role'),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
@@ -499,6 +672,8 @@ async function loadAll(){
     sb.from('ideas').select('*').order('created_at', {ascending:false}),
     sb.from('idea_votes').select('*'),
     sb.from('playlist_requests').select('*').order('created_at', {ascending:true}),
+    sb.from('crew_faces').select('*').order('created_at', {ascending:true}),
+    sb.from('members').select('email,kin,kin_side,kin_note,profile_done_at'),
   ]);
   if (r.error) { flash('Could not connect. Check your internet.'); return; }
   role = r.data || null;
@@ -506,10 +681,14 @@ async function loadAll(){
   show('#app');
   const prevDue = S && S.due;
   S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || []; ideas = idq.data || []; ideaVotes = ivq.data || []; plReqs = prq.data || [];
+  // New in v34. If the database doesn't have these yet, the Crew page just works as it did before.
+  facesOK = !cfq.error; faces = cfq.error ? [] : (cfq.data || []); profOK = !prf.error;
+  if (profOK) (prf.data || []).forEach(k => { const mm = members.find(x => x.email === k.email); if (mm) { mm.kin = k.kin; mm.kin_side = k.kin_side; mm.kin_note = k.kin_note; mm.profile_done_at = k.profile_done_at; } });
   if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
   render();
+  maybeWelcome();
   loadHelp();
 }
 let loadT = null;
@@ -943,7 +1122,7 @@ const feedKey = () => `bc:feed:${me}`;
 const ago = t => { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'now'; if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h'; const d = Math.round(h / 24); return d < 7 ? d + 'd' : fmt(new Date(t)); };
 function feedItems(){
   const mom = (S && S.mom) || 'Mom', out = [];
-  const add = (t, icon, html, quote, href, e) => { const n = stamp(t); if (n) out.push({ t: n, icon, html, quote, href, mine: e === me }); };
+  const add = (t, icon, html, quote, href, e) => { const n = stamp(t); if (n) out.push({ t: n, icon, html, quote, href, e, mine: e === me }); };
   const by = e => `<b>${esc(who(e))}</b>`;
   posts.forEach(p => add(p.created_at, p.kind === 'appt' ? '📅' : p.kind === 'first' ? '⭐' : '💬', `${by(p.author_email)} posted ${p.kind === 'appt' ? 'an appointment' : p.kind === 'first' ? 'a first' : 'an update'}${p.visibility === 'me' ? ' (just you)' : p.visibility === 'parents' ? ' (just the parents)' : ''}`, p.text, '#updates', p.author_email));
   photos.forEach(p => add(p.created_at, '📷', `${by(p.author_email)} added a week ${p.week} photo`, '', '#photos', p.author_email));
@@ -957,7 +1136,7 @@ function feedItems(){
   const n = NEWS[0]; if (n) add(n.date + 'T12:00:00', '✨', `Bump Crew got an update: ${esc(n.title)}`, '', '#ideas');
   return out.sort((a, b) => b.t - a.t);
 }
-const feedRow = (x, fresh) => `<li${fresh ? ' class="new"' : ''}><a href="${x.href}"><span class="fi" aria-hidden="true">${x.icon}</span><span class="ft">${x.html}${x.quote ? `<span class="fq">${esc(x.quote)}</span>` : ''}</span><time>${esc(ago(x.t))}</time></a></li>`;
+const feedRow = (x, fresh) => `<li${fresh ? ' class="new"' : ''}><a href="${x.href}"><span class="fi" aria-hidden="true">${(x.e && faceOf(x.e)) ? av(faceOf(x.e).path, '', '', '', x.icon) : x.icon}</span><span class="ft">${x.html}${x.quote ? `<span class="fq">${esc(x.quote)}</span>` : ''}</span><time>${esc(ago(x.t))}</time></a></li>`;
 const isFresh = x => feedPrev && x.t > feedPrev && !x.mine;
 function renderCrewFeed(){
   if (feedPrev === null) feedPrev = Number(store.get(feedKey()) || 0);
