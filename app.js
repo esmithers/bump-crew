@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v31';
+const APP_VER = 'bump-crew-v32';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -339,7 +339,7 @@ async function syncSpotify(items){
   if (sig === lastSync || store.get('bc:spsig') === sig) return;
   lastSync = sig;
   try {
-    const { data } = await sb.functions.invoke('spotify', { body: { action: 'sync', items } });
+    const { data } = await sb.functions.invoke('spotify', { body: { action: 'sync', items, full: true } });
     if (data && data.ok && !data.more) store.set('bc:spsig', sig);
     else if (data && data.ok && data.more) { lastSync = ''; setTimeout(() => syncSpotify(items), 1500); }
   } catch (e) { lastSync = ''; }

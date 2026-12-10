@@ -78,12 +78,29 @@ Deno.serve(async (req) => {
     if (!st?.refresh_token || !st.playlist_id) return reply({ ok: false, reason: 'not_connected' });
     const items: { t: string; a: string }[] = (Array.isArray(body.items) ? body.items : []).filter((x: any) => x && x.t && x.a).slice(0, 400);
     const key = (x: { t: string; a: string }) => `${x.t}|${x.a}`.toLowerCase().trim();
-    const { data: done } = await db.from('spotify_synced').select('key');
+    const { data: done } = await db.from('spotify_synced').select('key, uri');
     const have = new Set((done || []).map((d: any) => d.key));
+    // With the full soundtrack, songs that were removed or renamed come off the playlist too.
+    // Guard: a half-loaded list must never wipe the playlist, so only small cleanups happen.
+    const want = new Set(items.map(key));
+    const stale = body.full ? (done || []).filter((d: any) => !want.has(d.key)) : [];
+    const cleanup = stale.length > 0 && stale.length <= Math.max(3, Math.floor((done || []).length / 5));
     const todo = items.filter(x => !have.has(key(x))).slice(0, 25);
-    if (!todo.length) return reply({ ok: true, added: 0 });
+    if (!todo.length && !cleanup) return reply({ ok: true, added: 0 });
     const at = await token(st.refresh_token);
     if (!at) return reply({ ok: false, reason: 'token' }, 500);
+    let removed = 0;
+    if (cleanup) {
+      const keepUris = new Set((done || []).filter((d: any) => want.has(d.key)).map((d: any) => d.uri));
+      const drop = [...new Set(stale.map((d: any) => d.uri).filter((u: string) => u && !keepUris.has(u)))];
+      if (drop.length) {
+        const del = await fetch(`https://api.spotify.com/v1/playlists/${st.playlist_id}/items`, { method: 'DELETE', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ items: drop.map(uri => ({ uri })) }) });
+        if (!del.ok) console.error('spotify remove failed', del.status, await del.text());
+        else removed = drop.length;
+      }
+      if (!drop.length || removed) await db.from('spotify_synced').delete().in('key', stale.map((d: any) => d.key));
+    }
+    if (!todo.length) return reply({ ok: true, added: 0, removed });
     const uris: string[] = [], rows: { key: string; uri: string | null }[] = [];
     for (const x of todo) {
       const artist = x.a.split(/,|&| feat\.? /i)[0].trim();
@@ -99,7 +116,7 @@ Deno.serve(async (req) => {
       if (!add.ok) return reply({ ok: false, reason: 'add', status: add.status, message: await add.text() }, 500);
     }
     await db.from('spotify_synced').upsert(rows);
-    return reply({ ok: true, added: uris.length, missing: rows.filter(r => !r.uri).length, more: items.filter(x => !have.has(key(x))).length > todo.length });
+    return reply({ ok: true, added: uris.length, removed, missing: rows.filter(r => !r.uri).length, more: items.filter(x => !have.has(key(x))).length > todo.length });
   }
 
   return reply({ error: 'action' }, 400);
