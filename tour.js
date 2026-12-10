@@ -44,33 +44,43 @@
     document.head.appendChild(st);
   }
 
+  // Each step's words describe exactly what its ring goes around. If a step mentions both seeing and
+  // adding, the highlighted element holds both. `prep` runs before the step is drawn (e.g. pick a sub-tab).
   function steps() {
-    const c = ctx(), S = { mom: c.mom, partner: c.partner, nick: c.nick }, rel = c.rel, admin = c.admin;
-    const mom = S.mom || 'Laura', nick = (S.nick || '').trim();
+    const c = ctx(), rel = c.rel, admin = c.admin;
+    const mom = (c.mom || 'Laura').trim(), dad = (c.partner || 'Max').trim(), nick = (c.nick || '').trim();
     const baby = nick || 'the baby', isMom = rel === 'mom', parent = rel === 'mom' || rel === 'partner';
+    const other = isMom ? dad : mom;
     const L = [];
     L.push({ tab: 'home', sel: ['#feedBox'], req: true, title: 'What the crew\u2019s been up to',
       text: `Tap \u201cFrom the crew\u201d to see what\u2019s new since you last looked. \u201cOpen the crew feed\u201d shows everything.` });
-    L.push({ tab: 'home', sel: ['#scr-home .htext', '#title'], title: 'Welcome home',
-      text: `The countdown, how big ${baby} is this week, and ${mom}’s “This week, I’m…” list. This week’s songs are here too.` });
     if (isMom) L.push({ tab: 'home', sel: ['#momWk'], req: true, title: 'Your week, in your words',
-      text: 'Add cravings, can’t-stands and symptoms in “This week, I’m…”. Everyone sees it on Home.' });
-    L.push({ tab: 'updates', sel: ['#postForm', '#feedSec'], title: 'Updates',
-      text: `News from ${mom} & ${S.partner || 'Max'} lands here. Post your own to cheer them on.` });
-    if (parent) L.push({ tab: 'updates', sel: ['#journalSec'], req: true, title: 'Your private journal',
-      text: 'Journal entries are private unless you share them. On any post, “Who sees it” can make it private too.' });
-    L.push({ tab: 'photos', sel: ['#tlBtn', '#timeline'], title: 'Photos and firsts',
-      text: `Weekly bump photos live here, along with ${baby}’s firsts.` });
-    L.push({ tab: 'lists', sel: ['#pane-names', '#scr-lists .tabs'], title: 'Lists',
-      text: 'Suggest names, make a guess in the baby pool, and add songs and books to the soundtrack.' });
-    L.push({ tab: 'crew', sel: ['#crewBox'], title: 'The crew',
-      text: 'See who’s here. Choose how you hear about new things in Notifications, further down.' });
-    if (admin) L.push({ tab: 'crew', sel: ['#inviteForm'], req: true, title: 'You’re an admin',
-      text: 'Invite people here. Lower down, “See it as someone else” shows you exactly what they see.' });
-    L.push({ tab: 'ideas', sel: ['#ideaForm'], title: 'Ideas',
-      text: 'Share a wish, a fix or a fun idea. This is also where you’ll see what’s new in the app.' });
-    L.push({ tab: 'crew', sel: ['#tourBtn'], title: 'That’s the tour',
-      text: 'Want to see it again? Tap “Take the tour” on the Crew tab, any time.' });
+      text: 'This is your \u201cThis week, you\u2019re\u2026\u201d card. Tap + Add under cravings, can\u2019t-stands, symptoms and the rest. Only you can add to it, and everyone sees it on Home.' });
+    else L.push({ tab: 'home', sel: ['#weekSec .weekhead'], req: true, title: 'This week',
+      text: `How ${mom} may be feeling this week. Below it are ideas for helping her, and this week\u2019s song. The arrows step through the weeks.` });
+    L.push({ tab: 'home', sel: ['#musicSec'], req: true, title: 'A song for every week',
+      text: 'This week\u2019s songs, with the week number in the title. Full soundtrack opens every song so far, and you can add your own there.' });
+    L.push({ tab: 'stats', sel: ['#wbw .size'], req: true, title: 'How big this week',
+      text: `${nick ? nick + '\u2019s' : 'The baby\u2019s'} size this week: a fruit, a length and weight, and an animal, a household thing and a sports thing that are about as big.` });
+    L.push({ tab: 'updates', sel: ['#postForm'], req: true, title: 'Post an update',
+      text: `Write news, an appointment or a first here. \u201cWho sees it\u201d can keep a post to just ${parent ? 'the two of you' : mom + ' & ' + dad}, or just you. Everyone\u2019s posts show up right below this box.` });
+    if (parent) L.push({ tab: 'updates', sel: ['#jForm'], req: true, title: 'Your journal',
+      text: `Write an entry here. It\u2019s just for you unless you pick \u201cMe and ${other}\u201d or \u201cThe whole crew\u201d under \u201cWho can read it.\u201d Your entries are listed below it.` });
+    L.push({ tab: 'photos', sel: ['#timeline'], req: true, title: 'Bump photos',
+      text: 'Every bump photo, newest week first. Tap one to see it big. To add one, use \u201cAdd this week\u2019s photo\u201d just above.' });
+    L.push({ tab: 'lists', sel: ['#scr-lists .seg'], req: true, title: 'Four lists',
+      text: 'Names, the to-do list, the registry and the baby pool. Tap one to open it.' });
+    if (parent) L.push({ tab: 'lists', prep: () => { const b = $('#scr-lists .seg [data-pane=names]'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); },
+      sel: ['#nameForm'], req: true, title: 'Names, just between you',
+      text: `Suggest a name here. Tick \u201cJust us\u201d and only you and ${other} will ever see it. Leave it unticked to share it with the crew.` });
+    L.push({ tab: 'crew', sel: ['#notifCard'], req: true, title: 'Notifications',
+      text: 'Turn on notifications for this phone, then pick what you hear about and how: phone, email or both, right away or in a roundup.' });
+    if (admin) L.push({ tab: 'crew', sel: ['#inviteForm'], req: true, title: 'Invite someone',
+      text: 'You\u2019re an admin, so you can add people here. They get a welcome email and sign in with a code, no password.' });
+    L.push({ tab: 'ideas', sel: ['#ideaForm'], req: true, title: 'Ideas',
+      text: 'Wish the app did something, or something looks off? Send it here. Tick \u201cKeep it private\u201d if it\u2019s just for the admins.' });
+    L.push({ tab: 'crew', sel: ['#tourBtn'], title: 'That\u2019s the tour',
+      text: 'Want to see it again? This button is at the bottom of the Crew tab.' });
     return L;
   }
 
@@ -83,6 +93,7 @@
     if (s.tab !== curTab()) { t.own = location.hash = '#' + s.tab; }
     setTimeout(() => {
       if (T !== t || t.steps[t.i] !== s) return;
+      if (s.prep) try { s.prep(); } catch (e) {}
       const el = first(s.sel);
       if (s.req && !el) { // skip this step
         t.steps.splice(t.i, 1);
@@ -130,7 +141,11 @@
     }
     let r = el.getBoundingClientRect();
     const pad = 6, top = Math.max(r.top, u.top);
-    const maxH = Math.max(24, Math.min(r.height - (top - r.top), phone ? areaBottom - top - pad - 4 : u.vh * 0.38)), h = maxH;
+    // Phone: if the target couldn't scroll up above the docked card (it's at the bottom of the page), dock the card at the top.
+    const flip = phone && top + Math.min(r.height, 48) > areaBottom && top - pad - 12 > u.top + ch;
+    if (flip) { card.style.bottom = 'auto'; card.style.top = u.top + 'px'; }
+    const lim = flip ? u.bottom - top - pad - 4 : phone ? areaBottom - top - pad - 4 : u.vh * 0.38;
+    const h = Math.max(24, Math.min(r.height - (top - r.top), lim));
     const rx = Math.max(6, r.left - pad), rw = Math.min(u.vw - 12, r.width + pad * 2);
     ring.hidden = false;
     Object.assign(ring.style, { left: rx + 'px', top: (top - pad) + 'px', width: Math.min(rw, u.vw - rx - 6) + 'px', height: (h + pad * 2) + 'px' });
