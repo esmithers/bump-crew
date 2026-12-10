@@ -388,6 +388,20 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;max-width:min(92vw,460px);width:max-content;background:#262a26;color:#eceee9;border-radius:16px;padding:12px 18px;font-weight:700;font-size:15px;line-height:1.35;box-shadow:0 14px 30px -12px rgba(0,0,0,.55);animation:toastin .2s ease-out;transition:opacity .25s}
 .toast.out{opacity:0}@keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 body.viewing .toast{bottom:calc(136px + env(safe-area-inset-bottom))}@media(min-width:900px){.toast{bottom:28px}body.viewing .toast{bottom:80px}}
+.helphead{margin-bottom:14px}.helphead h2{margin:0 0 4px}
+.helpnote{margin:14px 0 4px;padding:10px 0 10px 14px;border-left:3px solid var(--sun)}.helpnote p{margin:0;font:italic 19px/1.45 var(--serif);white-space:pre-wrap}.helpnote span{display:block;margin-top:4px;font:600 20px var(--hand);color:var(--rose)}
+.helpdays{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.helpdays>li{background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:0 1px 0 var(--line)}
+.helpdays>li.today{box-shadow:inset 0 0 0 2px var(--sun)}
+.hdh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.hdh b{font-family:var(--serif);font-weight:400;font-size:21px}.hdh span{font-size:13px;color:var(--soft);font-weight:700}.hdh .now{color:var(--rose)}
+.hslots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.hs{display:inline-flex;align-items:center;gap:4px;background:var(--lilac);border-radius:999px;padding:4px 4px 4px 12px;font-size:14.5px}.hs b{font-weight:800}.hs .hsdel{border:0;background:none;color:var(--soft);min-width:36px;min-height:36px;font-size:16px;cursor:pointer;border-radius:999px}
+.hs .hsdel[data-armed]{font-size:12px;font-weight:800;color:var(--rose);padding:0 8px}
+.hsadd{border:1.5px dashed var(--line);background:none;border-radius:999px;min-height:44px;padding:0 14px;font:inherit;font-size:14px;font-weight:700;color:var(--rose);cursor:pointer}
+.hsform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;gap:8px;align-items:end;margin-top:8px;width:100%}.hsform label{font-size:12.5px;margin:0 0 2px}
+@media(max-width:600px){.hsform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hsform>div{grid-column:1/-1}}
+.helpband{padding-top:14px;padding-bottom:0;background:var(--card)}.helptoday{border-radius:20px;padding:16px 18px;background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--sun) 16%,var(--card)));border:1.5px solid var(--sun)}.helptoday h2{margin:2px 0 6px}
+.htlist{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}.htlist li{font-size:16px}.htlist .note{font-size:14px}.helptoday .btn{display:inline-flex;align-items:center;text-decoration:none}
 .feed .vis{font-size:11.5px;font-weight:800;color:var(--rose);background:var(--lilac);border-radius:999px;padding:2px 8px}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
@@ -454,6 +468,7 @@ body.viewing .toast{bottom:calc(136px + env(safe-area-inset-bottom))}@media(min-
     <div><p class="kicker" style="margin:0">Welcome to the world</p><h2 class="bornname" id="bornName"></h2><div class="bornfacts" id="bornFacts"></div><div class="poolwin" id="poolWin"></div></div>
   </div>
 </div></div>
+<div class="band helpband" id="helpBand" hidden><div class="wrap"><div class="helptoday"><p class="kicker" id="htKick" style="margin:0"></p><h2 id="htTitle"></h2><ul class="htlist" id="htList"></ul><a href="#lists" class="btn ghost" data-go-pane="help" id="htGo">See the sign-up</a></div></div></div>
 <header class="homehead">
   <svg class="forest" id="forest" aria-hidden="true"></svg>
   <div class="wrap hh">
@@ -645,7 +660,7 @@ body.viewing .toast{bottom:calc(136px + env(safe-area-inset-bottom))}@media(min-
 <section class="screen" id="scr-lists" hidden>
 <header class="band pagehead"><div class="wrap"><h1 class="ptitle">Lists</h1></div></header>
 <div class="band" style="padding-top:8px"><div class="wrap" style="max-width:860px">
-  <div class="seg" role="tablist" aria-label="Lists"><button role="tab" data-pane="names" aria-selected="true">Names</button><button role="tab" data-pane="todo" aria-selected="false">To-do</button><button role="tab" data-pane="registry" aria-selected="false">Registry</button><button role="tab" data-pane="pool" aria-selected="false">Pool</button></div>
+  <div class="seg" role="tablist" aria-label="Lists"><button role="tab" data-pane="names" aria-selected="true">Names</button><button role="tab" data-pane="todo" aria-selected="false">To-do</button><button role="tab" data-pane="registry" aria-selected="false">Registry</button><button role="tab" data-pane="pool" aria-selected="false">Pool</button><button role="tab" data-pane="help" aria-selected="false" id="helpTab" hidden>Help</button></div>
   <div class="pane" id="pane-names">
     <form class="card post addrow" id="nameForm"><div><label for="n-name">Suggest a name</label><input id="n-name" maxlength="40" required autocomplete="off" placeholder="June, Wren, August…"></div><div><label for="n-kind">For a</label><select id="n-kind"><option value="any">Either</option><option value="girl">Girl</option><option value="boy">Boy</option></select></div><button class="btn">Add</button><label class="chkrow namepriv" id="nPrivRow" hidden><input type="checkbox" id="n-private"> <span id="nPrivLabel">Just us</span></label></form>
     <ul class="items" id="names"></ul>
@@ -657,6 +672,15 @@ body.viewing .toast{bottom:calc(136px + env(safe-area-inset-bottom))}@media(min-
   <div class="pane" id="pane-registry" hidden>
     <form class="card post addrow" id="regForm"><div><label for="r-title">Add something to get</label><input id="r-title" maxlength="120" required autocomplete="off" placeholder="Sound machine"></div><div><label for="r-link">Link (optional)</label><input id="r-link" type="url" maxlength="500" placeholder="https://…" autocomplete="off"></div><button class="btn">Add</button></form>
     <ul class="items" id="registry"></ul>
+  </div>
+  <div class="pane" id="pane-help" hidden>
+    <div class="card helphead"><h2>The first weeks home</h2><p class="sub" id="helpSub" style="margin:0"></p>
+      <div id="helpNote"></div>
+      <details class="addpick" id="helpNoteEdit" hidden><summary id="helpNoteSum">Add a note for the crew</summary>
+        <form id="helpNoteForm" class="post" style="margin-top:8px"><label for="hn-text">What helps, and what doesn't</label><textarea id="hn-text" maxlength="280" rows="3" placeholder="No visitors before day 5, please. Leave food on the porch and text us."></textarea><button class="btn">Save note</button></form>
+      </details></div>
+    <ol class="helpdays" id="helpDays"></ol>
+    <p><button type="button" class="pillbtn" id="helpMore">Show more days</button></p>
   </div>
   <div class="pane" id="pane-pool" hidden>
     <p class="sub">One guess each. Closest wins bragging rights.</p>

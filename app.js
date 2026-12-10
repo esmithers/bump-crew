@@ -107,7 +107,7 @@ const tapeRO = new ResizeObserver(drawTape); tapeRO.observe($('#tapesvg'));
 
 function renderStatus(){
   if (!S) { $('#status').textContent = 'Not set up yet'; return; }
-  if (S.born) { $('#status').textContent = 'Born ' + fmt(pd(S.born), {month:'long', day:'numeric'}); return; }
+  if (S.born) { const d = Math.round((now() - pd(S.born)) / DAY); $('#status').textContent = d <= 0 ? 'Born today!' : d < 14 ? d + (d === 1 ? ' day old' : ' days old') : d < 92 ? Math.floor(d / 7) + ' weeks old' : 'Born ' + fmt(pd(S.born), {month:'long', day:'numeric'}); return; }
   const g = gest(S.due);
   $('#status').textContent = g.left > 0 ? g.left + ' days to go' : g.left === 0 ? 'Due today!' : Math.abs(g.left) + ' days past due';
 }
@@ -118,7 +118,7 @@ function render(){
   $('#waiting').hidden = has || isAdmin();
   ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
-  renderCouple(); renderLists(); renderIdeas(); renderCrewFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
+  renderCouple(); renderLists(); renderIdeas(); renderCrewFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (helpOK !== null) renderHelp(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
@@ -509,6 +509,7 @@ async function loadAll(){
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
   render();
+  loadHelp();
 }
 let loadT = null;
 const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
@@ -1186,6 +1187,92 @@ $('#rvUndo').addEventListener('click', async e => {
   const { error } = await sb.from('settings').update({ reveal_text: null, reveal_at: null }).eq('id', 1);
   if (error) flash('Could not undo'); else { $('#rv-text').value = ''; reload(); }
 });
+
+// ---------- Helping hands: the first weeks home ----------
+// Day 1 is the day the baby is born. Before that, dates are estimated from the due date.
+// Needs update 14 (help_slots). Until it runs, the Help list and the Home card stay hidden.
+let helps = [], helpOK = null, helpAll = false, helpAdding = null;
+async function loadHelp(){
+  if (!sb || !me) return;
+  const { data, error } = await sb.from('help_slots').select('*').order('created_at', {ascending:true});
+  helpOK = !error; helps = error ? [] : (data || []);
+  renderHelp();
+}
+const helpBase = () => S && (S.born || S.due) ? pd(S.born || S.due) : null;
+const helpDate = d => { const b = helpBase(); return b ? new Date(b.getFullYear(), b.getMonth(), b.getDate() + d - 1) : null; };
+const helpToday = () => S && S.born ? Math.round((now() - pd(S.born)) / DAY) + 1 : 0;
+function helpKinds(){
+  const dog = petList().find(p => p.kind === 'dog'), pets = petList();
+  return [['meal', 'Dinner'], ['groceries', 'Groceries'], ['pets', dog ? 'Walk ' + dog.name : pets.length ? 'The pets' : 'Pet care'], ['chores', 'Laundry & chores'], ['visit', 'A short visit']];
+}
+const helpLabel = k => (helpKinds().find(x => x[0] === k) || [k, k])[1];
+const canEditHelpNote = () => isAdmin() || isParentRel();
+function helpChip(x){
+  const rm = x.email === me || isAdmin() || isParentRel();
+  return `<span class="hs"><span><b>${esc(helpLabel(x.kind))}</b> · ${esc(who(x.email))}${x.note ? ': ' + esc(x.note) : ''}</span>${rm ? `<button type="button" class="hsdel" data-id="${esc(x.id)}" aria-label="Remove ${esc(helpLabel(x.kind))} from ${esc(who(x.email))}">×</button>` : '<span style="width:8px"></span>'}</span>`;
+}
+function renderHelp(){
+  const ok = !!(helpOK && S && S.due), tab = $('#helpTab');
+  tab.hidden = !ok;
+  if (!ok) { if (!$('#pane-help').hidden) $('#scr-lists .seg [data-pane=names]').click(); $('#helpBand').hidden = true; return; }
+  const born = !!S.born, nick = S.nick || 'the baby', mom = S.mom || 'Mom', dad = S.partner || 'Dad', td = helpToday();
+  $('#helpSub').textContent = born
+    ? `Day 1 was ${fmt(pd(S.born), {weekday:'long', month:'long', day:'numeric'})}. Pick a day and sign up for dinner, groceries, the pets, chores or a visit.`
+    : `Sign up now for dinner, groceries, ${helpLabel('pets').toLowerCase().replace(/^walk/, 'walking')}, chores or a visit. Days count from the day ${nick} is born. Until then the dates are a guess from the due date, and they'll shift by themselves.`;
+  $('#helpNote').innerHTML = S.help_note ? `<blockquote class="helpnote"><p>${esc(S.help_note)}</p><span>${esc(mom + ' & ' + dad)}</span></blockquote>` : '';
+  const ed = $('#helpNoteEdit'); ed.hidden = !canEditHelpNote();
+  if (!ed.hidden) { $('#helpNoteSum').textContent = S.help_note ? 'Change the note' : 'Add a note for the crew'; if (document.activeElement !== $('#hn-text') && !ed.open) $('#hn-text').value = S.help_note || ''; }
+  const start = born ? Math.min(Math.max(1, td), 42) : 1, span = helpAll ? 28 : 14, end = Math.min(42, start + span - 1);
+  const rows = [];
+  for (let d = start; d <= end; d++) {
+    const dt = helpDate(d), its = helps.filter(x => x.day === d), mealTaken = its.some(x => x.kind === 'meal');
+    const when = dt ? fmt(dt, {weekday:'short', month:'short', day:'numeric'}) + (born ? '' : ' (est.)') : '';
+    const form = helpAdding === d ? `<form class="hsform" data-day="${d}"><div><label for="hk-${d}">I'll help with</label><select id="hk-${d}" name="kind">${helpKinds().map(([k, l]) => `<option value="${k}"${k === 'meal' && mealTaken ? ' disabled' : ''}${(k === 'meal' && !mealTaken) || (k === 'groceries' && mealTaken) ? ' selected' : ''}>${esc(l)}${k === 'meal' && mealTaken ? ' (taken)' : ''}</option>`).join('')}</select></div><div><label for="hn-${d}">A note (optional)</label><input id="hn-${d}" name="note" maxlength="140" autocomplete="off" placeholder="Chicken enchiladas, around 5"></div><button class="btn">Sign up</button><button type="button" class="link hscancel">Cancel</button></form>`
+      : `<button type="button" class="hsadd" data-day="${d}">+ Sign up</button>`;
+    rows.push(`<li${born && d === td ? ' class="today"' : ''}><div class="hdh"><b>Day ${d}</b><span>${esc(when)}</span>${born && d === td ? '<span class="now">Today</span>' : ''}</div><div class="hslots">${its.map(helpChip).join('')}${form}</div></li>`);
+  }
+  $('#helpDays').innerHTML = rows.join('');
+  $('#helpMore').hidden = !helpAll && end >= 42;
+  $('#helpMore').textContent = helpAll ? 'Show fewer days' : 'Show more days';
+  const f = $('#helpDays .hsform select'); if (f && helpAdding && !$('#helpDays').dataset.focused) { f.focus(); $('#helpDays').dataset.focused = '1'; }
+  // Home: once the baby is here, the next six weeks start with today's helpers.
+  const band = $('#helpBand'); band.hidden = !(born && td >= 1 && td <= 42);
+  if (!band.hidden) {
+    const tday = helps.filter(x => x.day === td), tmw = helps.filter(x => x.day === td + 1);
+    $('#htKick').textContent = (S.baby_name || S.nick || 'Baby') + ' is ' + (td === 1 ? 'one day old' : (td - 1) + (td - 1 === 1 ? ' day old' : ' days old'));
+    $('#htTitle').textContent = 'Day ' + td + ' home';
+    const line = (x, when) => `<li>${when} <b>${esc(helpLabel(x.kind))}</b> from ${esc(who(x.email))}${x.note ? ': ' + esc(x.note) : ''}</li>`;
+    $('#htList').innerHTML = (tday.length ? tday.map(x => line(x, 'Today:')).join('') : '<li class="note">Nobody has signed up for today yet.</li>') + tmw.map(x => line(x, 'Tomorrow:')).join('');
+    $('#htGo').textContent = tday.length ? 'See the sign-up' : 'Sign up to help';
+  }
+}
+$('#helpDays').addEventListener('click', async e => {
+  const a = e.target.closest('.hsadd'); if (a) { helpAdding = Number(a.dataset.day); delete $('#helpDays').dataset.focused; renderHelp(); return; }
+  if (e.target.closest('.hscancel')) { const d = helpAdding; helpAdding = null; renderHelp(); const b = $(`#helpDays .hsadd[data-day="${d}"]`); if (b) b.focus(); return; }
+  const x = e.target.closest('.hsdel'); if (!x) return;
+  if (!x.dataset.armed) { x.dataset.armed = '1'; x.textContent = 'Remove?'; return; }
+  if (viewMember()) { flash("You're previewing, so nothing was saved."); return; }
+  const { error } = await sb.from('help_slots').delete().eq('id', x.dataset.id);
+  if (error) flash('Could not remove that'); else { flash('Removed'); loadHelp(); }
+});
+$('#helpDays').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.closest('.hsform'); if (!f) return;
+  const day = Number(f.dataset.day), kind = f.kind.value, note = f.note.value.trim();
+  const { error } = await sb.from('help_slots').insert({ day, kind, note: note || null });
+  if (error) { flash(/duplicate|unique/i.test(error.message || '') ? 'Someone just took dinner that day. Pick something else?' : 'Could not sign you up. Try again.'); loadHelp(); return; }
+  helpAdding = null; flash(`Thank you! You're down for ${helpLabel(kind).toLowerCase()} on day ${day}.`); loadHelp();
+});
+$('#helpDays').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('.hsform')) { e.stopPropagation(); e.target.closest('.hsform').querySelector('.hscancel').click(); } });
+$('#helpMore').addEventListener('click', () => { helpAll = !helpAll; renderHelp(); });
+$('#helpNoteForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.rpc('set_help_note', { t: $('#hn-text').value });
+  if (error) { flash('Could not save the note'); return; }
+  $('#helpNoteEdit').open = false; flash('Note saved'); reload();
+});
+// "See the sign-up" on Home opens Lists on the Help list.
+document.addEventListener('click', e => { const a = e.target.closest('[data-go-pane]'); if (!a) return; const b = $('#scr-lists .seg [data-pane="' + a.dataset.goPane + '"]'); if (b) setTimeout(() => b.click(), 0); });
 
 // ---------- Lists: names, to-do, registry ----------
 const KINDN = {any:'Either', girl:'Girl', boy:'Boy'};

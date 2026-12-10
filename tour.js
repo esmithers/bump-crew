@@ -68,8 +68,8 @@
       text: `Write an entry here. It\u2019s just for you unless you pick \u201cMe and ${other}\u201d or \u201cThe whole crew\u201d under \u201cWho can read it.\u201d Your entries are listed below it.` });
     L.push({ tab: 'photos', sel: ['#timeline'], req: true, title: 'Bump photos',
       text: 'Every bump photo, newest week first. Tap one to see it big. To add one, use \u201cAdd this week\u2019s photo\u201d just above.' });
-    L.push({ tab: 'lists', sel: ['#scr-lists .seg'], req: true, title: 'Four lists',
-      text: 'Names, the to-do list, the registry and the baby pool. Tap one to open it.' });
+    L.push({ tab: 'lists', sel: ['#scr-lists .seg'], req: true, title: 'The lists',
+      text: visible($('#helpTab')) ? 'Names, the to-do list, the registry, the baby pool, and Help: a sign-up for dinners and errands in the first weeks home. Tap one to open it.' : 'Names, the to-do list, the registry and the baby pool. Tap one to open it.' });
     if (parent) L.push({ tab: 'lists', prep: () => { const b = $('#scr-lists .seg [data-pane=names]'); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); },
       sel: ['#nameForm'], req: true, title: 'Names, just between you',
       text: `Suggest a name here. Tick \u201cJust us\u201d and only you and ${other} will ever see it. Leave it unticked to share it with the crew.` });
