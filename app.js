@@ -875,7 +875,7 @@ function feedItems(){
   firsts.forEach(f => add(f.created_at, '⭐', `${by(f.email)} added a first`, f.title, '#photos', f.email));
   momWeek.forEach(m => { const k = (MW_KINDS.find(x => x[0] === m.kind) || [, m.kind])[1]; add(m.created_at, '🍓', `${m.email === me ? 'You' : esc(mom)} added to this week: ${esc(k)}`, m.text, '#home', m.email); });
   picks.forEach(p => add(p.created_at, p.kind === 'book' ? '📚' : '🎵', `${by(p.email)} added a ${p.kind === 'book' ? 'book' : 'song'}`, p.kind === 'book' ? p.title : `${p.title} · ${p.artist}`, p.kind === 'book' ? '#lists' : '#music', p.email));
-  nameIdeas.forEach(n => add(n.created_at, '✏️', `${by(n.email)} suggested a name`, '', '#lists', n.email));
+  shownNames().forEach(n => add(n.created_at, '✏️', `${by(n.email)} suggested a name${n.private ? ' (just you two)' : ''}`, '', '#lists', n.email));
   guesses.forEach(g => add(g.updated_at, '🎲', `${by(g.email)} entered the baby pool`, '', '#lists', g.email));
   ideas.filter(i => !i.private).forEach(i => add(i.created_at, '💡', `${by(i.email)} shared an idea`, i.body, '#ideas', i.email));
   members.forEach(m => m.added_at && add(m.added_at, '👋', `${by(m.email)} joined the crew`, '', '#crew', m.email));
@@ -1107,10 +1107,25 @@ $('#rvUndo').addEventListener('click', async e => {
 
 // ---------- Lists: names, to-do, registry ----------
 const KINDN = {any:'Either', girl:'Girl', boy:'Boy'};
+// Private names (Max's idea): only mom and dad see them. The database enforces it; this also keeps
+// "View as" honest when a parent previews the app as someone else.
+const isParentRel = () => ['mom','partner'].includes(myRel());
+const shownNames = () => nameIdeas.filter(n => !n.private || isParentRel());
+// null = not checked yet, true = the database has names.private, false = not yet (update 12 not run).
+let namesPriv = null;
+async function checkNamesPriv(){
+  if (namesPriv !== null || !sb) return;
+  const { error } = await sb.from('names').select('private').limit(1);
+  namesPriv = !error; renderLists();
+}
 function renderLists(){
-  const sorted = [...nameIdeas].map(n => ({...n, v: votes.filter(v => v.name_id === n.id)})).sort((a, b) => b.v.length - a.v.length || String(a.name).localeCompare(String(b.name)));
+  if (namesPriv === null) checkNamesPriv();
+  const two = S && S.mom && S.partner ? S.mom + ' & ' + S.partner : 'mom & dad';
+  $('#nPrivRow').hidden = !(namesPriv && isParentRel());
+  $('#nPrivLabel').textContent = 'Just us (' + two + ')';
+  const sorted = shownNames().map(n => ({...n, v: votes.filter(v => v.name_id === n.id)})).sort((a, b) => b.v.length - a.v.length || String(a.name).localeCompare(String(b.name)));
   $('#names').innerHTML = sorted.length ? sorted.map(n => { const mine = n.v.some(v => v.email === me);
-    return `<li><div class="main"><b class="nm">${esc(n.name)}</b><span>${esc(KINDN[n.kind] || 'Either')} · suggested by ${esc(who(n.email))}</span></div><div class="acts"><button class="pillbtn vote${mine ? ' on' : ''}" data-id="${esc(n.id)}" aria-pressed="${mine}">♥ ${n.v.length}</button>${(n.email === me || isAdmin()) ? `<button class="link delname" data-id="${esc(n.id)}">Remove</button>` : ''}</div></li>`; }).join('')
+    return `<li${n.private ? ' class="privname"' : ''}><div class="main"><b class="nm">${esc(n.name)}${n.private ? '<span class="tag">Just you two</span>' : ''}</b><span>${esc(KINDN[n.kind] || 'Either')} · suggested by ${esc(who(n.email))}</span>${n.private && isParentRel() ? `<button class="link sharename" data-id="${esc(n.id)}">Share with the crew</button>` : ''}</div><div class="acts"><button class="pillbtn vote${mine ? ' on' : ''}" data-id="${esc(n.id)}" aria-pressed="${mine}">♥ ${n.v.length}</button>${(n.email === me || isAdmin()) ? `<button class="link delname" data-id="${esc(n.id)}">Remove</button>` : ''}</div></li>`; }).join('')
     : '<li class="empty">No name ideas yet. Suggest the first one!</li>';
   const item = (t, verb) => {
     const link = t.link && /^https:\/\//.test(t.link) ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener">View ›</a>` : '';
@@ -1129,10 +1144,20 @@ document.querySelectorAll('#scr-lists .seg button').forEach(b => b.addEventListe
 }));
 $('#nameForm').addEventListener('submit', async e => {
   e.preventDefault(); const name = $('#n-name').value.trim(); if (!name) return;
-  const { error } = await sb.from('names').insert({ name, kind: $('#n-kind').value });
-  if (error) flash('Could not add that name'); else { $('#n-name').value = ''; reload(); }
+  const priv = !$('#nPrivRow').hidden && $('#n-private').checked, row = { name, kind: $('#n-kind').value };
+  if (priv) row.private = true;
+  const { error } = await sb.from('names').insert(row);
+  if (error) {
+    // Never retry a private name as a shared one. If the database isn't ready for private names, say so.
+    if (priv && /private|column|schema/i.test(error.message || '')) { namesPriv = false; renderLists(); flash("Private names aren't switched on yet, so nothing was saved."); }
+    else flash('Could not add that name');
+    return;
+  }
+  $('#n-name').value = ''; $('#n-private').checked = false; flash(priv ? 'Added. Only the two of you can see it.' : 'Added'); reload();
 });
 $('#names').addEventListener('click', async e => {
+  const sh = e.target.closest('.sharename');
+  if (sh) { if (!sh.dataset.armed) { sh.dataset.armed = '1'; sh.textContent = 'Tap again: everyone will see it'; return; } const { error } = await sb.from('names').update({ private: false }).eq('id', sh.dataset.id); if (error) flash('Could not share it'); else { flash('Shared with the crew'); reload(); } return; }
   const v = e.target.closest('.vote'), d = e.target.closest('.delname');
   if (v) { const on = v.classList.contains('on'); const { error } = on ? await sb.from('name_votes').delete().eq('name_id', v.dataset.id).eq('email', me) : await sb.from('name_votes').insert({ name_id: v.dataset.id }); if (error) flash('Could not vote'); else reload(); }
   if (d) { if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again'; return; } const { error } = await sb.from('names').delete().eq('id', d.dataset.id); if (error) flash('Could not remove'); else reload(); }

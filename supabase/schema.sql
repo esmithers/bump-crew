@@ -72,6 +72,8 @@ create table if not exists public.names (
   email      text not null default lower(auth.jwt() ->> 'email'),
   created_at timestamptz not null default now()
 );
+-- Private names: only mom and dad see them (update 12).
+alter table public.names add column if not exists private boolean not null default false;
 create table if not exists public.name_votes (
   name_id uuid not null references public.names(id) on delete cascade,
   email   text not null default lower(auth.jwt() ->> 'email'),
@@ -275,20 +277,24 @@ create policy photos_read   on public.photos for select to authenticated using (
 create policy photos_insert on public.photos for insert to authenticated with check (public.my_role() is not null and author_email = public.my_email());
 create policy photos_delete on public.photos for delete to authenticated using (author_email = public.my_email() or public.my_role() = 'admin');
 
--- names: everyone reads and suggests; remove your own (admins can remove any).
+-- names: shared ones for the whole crew; private ones (names.private, added in update 12) only for mom and dad.
+-- Being an admin does NOT let anyone see a private name.
 drop policy if exists names_read   on public.names;
 drop policy if exists names_insert on public.names;
+drop policy if exists names_update on public.names;
 drop policy if exists names_delete on public.names;
-create policy names_read   on public.names for select to authenticated using (public.my_role() is not null);
-create policy names_insert on public.names for insert to authenticated with check (public.my_role() is not null and email = public.my_email());
-create policy names_delete on public.names for delete to authenticated using (email = public.my_email() or public.my_role() = 'admin');
+create policy names_read   on public.names for select to authenticated using (public.my_role() is not null and (not private or public.my_relation() in ('mom','partner')));
+create policy names_insert on public.names for insert to authenticated with check (public.my_role() is not null and email = public.my_email() and (not private or public.my_relation() in ('mom','partner')));
+-- Mom and dad can share a private name with the crew later (one way only).
+create policy names_update on public.names for update to authenticated using (private and public.my_relation() in ('mom','partner')) with check (public.my_relation() in ('mom','partner'));
+create policy names_delete on public.names for delete to authenticated using (email = public.my_email() or (public.my_role() = 'admin' and (not private or public.my_relation() in ('mom','partner'))));
 
--- name votes: one per person per name; you add or remove only your own.
+-- name votes: one per person per name; you add or remove only your own. A vote on a private name is as private as the name.
 drop policy if exists votes_read   on public.name_votes;
 drop policy if exists votes_insert on public.name_votes;
 drop policy if exists votes_delete on public.name_votes;
-create policy votes_read   on public.name_votes for select to authenticated using (public.my_role() is not null);
-create policy votes_insert on public.name_votes for insert to authenticated with check (public.my_role() is not null and email = public.my_email());
+create policy votes_read   on public.name_votes for select to authenticated using (public.my_role() is not null and exists (select 1 from public.names n where n.id = name_votes.name_id and (not n.private or public.my_relation() in ('mom','partner'))));
+create policy votes_insert on public.name_votes for insert to authenticated with check (public.my_role() is not null and email = public.my_email() and exists (select 1 from public.names n where n.id = name_votes.name_id and (not n.private or public.my_relation() in ('mom','partner'))));
 create policy votes_delete on public.name_votes for delete to authenticated using (email = public.my_email());
 
 -- todos: everyone reads, adds, claims and checks off; remove your own (admins can remove any).

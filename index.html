@@ -368,6 +368,10 @@ a.nextup{color:inherit;text-decoration:none}
 .tabbar .deskonly{display:none}
 #scr-music .ptitle{color:#eceee9}
 body:has(#scr-music:not([hidden])){background:#262a26}
+.namepriv{grid-column:1/-1;min-height:44px;margin:-4px 0 -6px;cursor:pointer}.namepriv input{width:22px;height:22px;accent-color:var(--rose)}
+.items li.privname{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sun) 70%,transparent)}.items li.privname .tag{background:color-mix(in srgb,var(--sun) 30%,var(--card));font-family:'Nunito Sans',system-ui,sans-serif;vertical-align:6px}
+@media(max-width:600px){#nameForm .btn{order:2}.namepriv{margin:0}}
+.items .sharename{display:block;min-height:44px;padding:0;font-size:13px}
 .feed .vis{font-size:11.5px;font-weight:800;color:var(--rose);background:var(--lilac);border-radius:999px;padding:2px 8px}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
@@ -619,7 +623,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 <div class="band" style="padding-top:8px"><div class="wrap" style="max-width:860px">
   <div class="seg" role="tablist" aria-label="Lists"><button role="tab" data-pane="names" aria-selected="true">Names</button><button role="tab" data-pane="todo" aria-selected="false">To-do</button><button role="tab" data-pane="registry" aria-selected="false">Registry</button><button role="tab" data-pane="pool" aria-selected="false">Pool</button></div>
   <div class="pane" id="pane-names">
-    <form class="card post addrow" id="nameForm"><div><label for="n-name">Suggest a name</label><input id="n-name" maxlength="40" required autocomplete="off" placeholder="June, Wren, August…"></div><div><label for="n-kind">For a</label><select id="n-kind"><option value="any">Either</option><option value="girl">Girl</option><option value="boy">Boy</option></select></div><button class="btn">Add</button></form>
+    <form class="card post addrow" id="nameForm"><div><label for="n-name">Suggest a name</label><input id="n-name" maxlength="40" required autocomplete="off" placeholder="June, Wren, August…"></div><div><label for="n-kind">For a</label><select id="n-kind"><option value="any">Either</option><option value="girl">Girl</option><option value="boy">Boy</option></select></div><button class="btn">Add</button><label class="chkrow namepriv" id="nPrivRow" hidden><input type="checkbox" id="n-private"> <span id="nPrivLabel">Just us</span></label></form>
     <ul class="items" id="names"></ul>
   </div>
   <div class="pane" id="pane-todo" hidden>
