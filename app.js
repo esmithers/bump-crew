@@ -380,7 +380,7 @@ function renderCrew(){
     const nm = esc(m.display_name || m.email.split('@')[0]), adm = m.role === 'admin' ? '<span class="kind">Admin</span>' : '';
     if (!isAdmin()) return `<li><div class="who"><b>${nm}</b>${adm}<span class="kind">${esc(REL[m.relation] || REL.crew)}</span></div></li>`;
     const sel = `<select class="rel" data-email="${esc(m.email)}" aria-label="Who ${nm} is to mom">${Object.entries(REL).map(([v,t]) => `<option value="${v}"${(m.relation||'crew') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-    const rm = m.email !== me ? `<button class="link rm" data-email="${esc(m.email)}">Remove</button>` : '<span class="you">You</span>';
+    const rm = m.email !== me ? `<button class="link resend" data-email="${esc(m.email)}">Resend invite</button><button class="link rm" data-email="${esc(m.email)}">Remove</button>` : '<span class="you">You</span>';
     return `<li><div class="who"><b>${nm}</b>${adm}<span class="e">${esc(m.email)}</span></div><div class="ctl">${sel}${rm}</div></li>`;
   }).join('');
 }
@@ -556,14 +556,29 @@ $('#inviteForm').addEventListener('submit', async e => {
   const email = $('#i-email').value.trim().toLowerCase();
   const { error } = await sb.from('members').upsert({ email, display_name: $('#i-name').value.trim(), role: $('#i-role').value, relation: $('#i-rel').value });
   busy(b, false);
-  if (error) flash('Could not add them. Only admins can invite.'); else { flash('Added ' + email); $('#i-email').value = ''; $('#i-name').value = ''; reload(); }
+  if (error) { flash('Could not add them. Only admins can invite.'); return; }
+  $('#i-email').value = ''; $('#i-name').value = ''; reload();
+  flash('Added ' + email + '. Sending their welcome email…');
+  flash(await sendWelcome(email));
 });
+async function sendWelcome(email){
+  try {
+    const { data, error } = await sb.functions.invoke('welcome', { body: { email } });
+    if (error) return 'Added, but the welcome email did not send. Try Resend invite.';
+    if (data && data.ok) return 'Welcome email sent to ' + email;
+    if (data && data.reason === 'joined') return email + ' has already signed in, so no invite is needed.';
+    if (data && data.reason === 'rate') return 'Too many emails this hour. Try again later.';
+    return 'The welcome email did not send. Try Resend invite.';
+  } catch (e) { return 'The welcome email did not send. Try Resend invite.'; }
+}
 $('#crew').addEventListener('change', async e => {
   const s2 = e.target.closest('.rel'); if (!s2) return;
   const { error } = await sb.from('members').update({ relation: s2.value }).eq('email', s2.dataset.email);
   if (error) flash('Could not update'); else { flash('Updated'); if (s2.dataset.email === me) supFor = null; reload(); }
 });
 $('#crew').addEventListener('click', async e => {
+  const rs = e.target.closest('.resend');
+  if (rs) { rs.disabled = true; rs.textContent = 'Sending…'; const msg = await sendWelcome(rs.dataset.email); flash(msg); rs.textContent = /^Welcome email sent/.test(msg) ? 'Sent' : 'Resend invite'; rs.disabled = false; return; }
   const b = e.target.closest('.rm'); if (!b) return;
   if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
   const { error } = await sb.from('members').delete().eq('email', b.dataset.email);
