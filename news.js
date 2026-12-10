@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-f', date: '2026-12-09', title: 'Add to the soundtrack',
+    items: ['Anyone can add a song to the Bump Crew soundtrack now, no number in the title needed.'] },
   { id: '2026-12-09-e', date: '2026-12-09', title: 'Know a book?',
     items: ["Add a book with the week's number in the title, right next to the songs."] },
   { id: '2026-12-09-d', date: '2026-12-09', title: 'One-tap updates',

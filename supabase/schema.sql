@@ -467,6 +467,8 @@ do $$ begin alter publication supabase_realtime add table public.idea_votes; exc
 
 -- ---------- Book picks ----------
 alter table public.song_picks add column if not exists kind text not null default 'song' check (kind in ('song','book'));
+alter table public.song_picks drop constraint if exists song_picks_kind_check;
+alter table public.song_picks add constraint song_picks_kind_check check (kind in ('song','book','track'));
 
 -- Nothing is readable without signing in.
 revoke all on public.members, public.settings, public.posts, public.guesses, public.reactions, public.photos from anon;

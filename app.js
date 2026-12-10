@@ -265,7 +265,7 @@ function renderChi(n){
     : '<li><p>No Bears, Bulls, Blackhawks or Cubs legend made this number famous. Maybe this baby will.</p></li>';
 }
 function renderPicks(n){
-  const mine = picks.filter(p => p.week === n);
+  const mine = picks.filter(p => p.week === n && p.kind !== 'track');
   $('#pickSum').textContent = (mine.length ? 'Know another song or book with ' : 'Know a song or book with ') + n + ' in the title? Add it';
   $('#pickForm').dataset.week = n;
   $('#picks').innerHTML = mine.length ? `<p class="note" style="margin:6px 0 8px;font-weight:700">Crew picks for ${n}</p>` + mine.map(p => `<div class="pick"><b>${esc(p.title)}<span class="tag crew">${esc(who(p.email) === 'You' ? 'Your pick' : who(p.email) + "'s pick")}</span></b><span class="by">${p.kind === 'book' ? 'Book by ' : ''}${esc(p.artist)}</span>${p.kind === 'book' ? '' : `<a href="${spotify({t:p.title, a:p.artist})}" target="_blank" rel="noopener">Play on Spotify ›</a>`}${(p.email === me || isAdmin()) ? ` <button class="link rmpick" data-id="${esc(p.id)}">Remove</button>` : ''}</div>`).join('') : '';
@@ -291,8 +291,8 @@ function renderBadges(g){
 
 function renderSoundtrack(g){
   const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
-  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w && p.kind !== 'book').forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
-  $('#tracks').innerHTML = list.map(([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
+  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w && p.kind !== 'book').forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email), id: p.id, own: p.email === me || isAdmin()}])); }
+  $('#tracks').innerHTML = list.map(([w, x]) => `<li>${x.own ? `<button type="button" class="rmtrack" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button>` : ''}<a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
   const nx = FUN.songs[last + 1];
   if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
   $('#copyList').dataset.text = list.map(([w, x]) => `Week ${w}: ${x.t} - ${x.a}`).join('\n');
@@ -539,6 +539,19 @@ $('#photoBox').addEventListener('click', async e => {
   await sb.storage.from('bump').remove([b.dataset.path]);
   const { error } = await sb.from('photos').delete().eq('id', b.dataset.id);
   if (error) flash('Could not remove'); else reload();
+});
+$('#trackForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!S) return;
+  const title = $('#tr-title').value.trim(), artist = $('#tr-artist').value.trim(); if (!title || !artist) return;
+  const week = Math.min(Math.max(curWeek(gest(S.due)), 4), 42);
+  const { error } = await sb.from('song_picks').insert({ week, title, artist, kind: 'track' });
+  if (error) { flash('Could not add that song'); return; }
+  $('#tr-title').value = ''; $('#tr-artist').value = ''; flash('Added to the soundtrack'); reload();
+});
+$('#tracks').addEventListener('click', async e => {
+  const b = e.target.closest('.rmtrack'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Remove?'; b.style.fontSize = '13px'; return; }
+  const { error } = await sb.from('song_picks').delete().eq('id', b.dataset.id); if (error) flash('Could not remove'); else reload();
 });
 let pickKind = 'song';
 document.querySelectorAll('.pkkind button').forEach(b => b.addEventListener('click', () => {
