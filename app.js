@@ -48,11 +48,16 @@ const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester s
 const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
 
 // ---------- State ----------
-let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], ideas = [], ideaVotes = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
 const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
 const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
-const isAdmin = () => role === 'admin';
-const myRel = () => (members.find(m => m.email === me) || {}).relation || 'crew';
+// "View as": admins can preview the app as anyone on the crew list. Only the page's layout changes;
+// the database still answers as you, so nobody's private things are shown.
+let viewAs = null; try { viewAs = sessionStorage.getItem('bc-viewas') || null; } catch (e) {}
+const realAdmin = () => role === 'admin';
+const viewMember = () => (realAdmin() && viewAs && members.find(m => m.email === viewAs)) || null;
+const isAdmin = () => { const v = viewMember(); return v ? v.role === 'admin' : realAdmin(); };
+const myRel = () => (viewMember() || members.find(m => m.email === me) || {}).relation || 'crew';
 const REL = {partner:'Dad', mom:'Mom', crew:'Family & friends'};
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} } };
 
@@ -104,11 +109,11 @@ function render(){
   $('#waiting').hidden = has || isAdmin();
   ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
-  renderCouple(); renderLists(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
+  renderCouple(); renderLists(); renderIdeas(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
-  renderCrew(); renderStatus();
+  renderCrew(); renderStatus(); renderViewAs();
   if (!has) return;
   const g = gest(S.due), nick = S.nick || 'Baby', mom = S.mom || '';
   document.title = mom ? (S.partner ? mom + ' & ' + S.partner : mom) + ' · Bump Crew' : 'Bump Crew';
@@ -267,7 +272,7 @@ function renderPicks(n){
 }
 
 function greeting(g){
-  const rel = myRel(), mine = members.find(m => m.email === me) || {}, name = mine.display_name || '';
+  const rel = myRel(), mine = viewMember() || members.find(m => m.email === me) || {}, name = mine.display_name || '';
   const h = new Date().getHours(), hi = h < 12 ? 'Morning' : h < 17 ? 'Hey' : 'Evening', wk = curWeek(g);
   if (S && S.born) return `${hi}${name ? ', <b>' + esc(name) + '</b>' : ''}! ${esc((S.nick || 'Baby') + ' is here.')}`;
   const pick = arr => arr[wk % arr.length];
@@ -390,7 +395,7 @@ function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-part
 // ---------- Data ----------
 async function loadAll(){
   if (!sb || !me) return;
-  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr] = await Promise.all([
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr, idq, ivq] = await Promise.all([
     sb.rpc('my_role'),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
@@ -409,13 +414,15 @@ async function loadAll(){
     sb.from('firsts').select('*').order('happened_on', {ascending:true}),
     sb.from('mom_week').select('*').order('created_at', {ascending:true}),
     sb.from('journal').select('*').order('day', {ascending:false}).order('created_at', {ascending:false}).limit(300),
+    sb.from('ideas').select('*').order('created_at', {ascending:false}),
+    sb.from('idea_votes').select('*'),
   ]);
   if (r.error) { flash('Could not connect. Check your internet.'); return; }
   role = r.data || null;
   if (!role) { $('#deniedEmail').textContent = me; show('#denied'); stopLive(); return; }
   show('#app');
   const prevDue = S && S.due;
-  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || [];
+  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || []; ideas = idq.data || []; ideaVotes = ivq.data || [];
   if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
@@ -427,7 +434,7 @@ const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
 function startLive(){
   stopLive();
   channel = sb.channel('crew');
-  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts','mom_week','journal'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
+  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts','mom_week','journal','ideas','idea_votes'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
   channel.subscribe();
 }
 function stopLive(){ if (channel) { sb.removeChannel(channel); channel = null; } }
@@ -588,7 +595,7 @@ $('#crew').addEventListener('click', async e => {
 });
 
 // ---------- Tabs ----------
-const TABS = ['home','stats','updates','photos','lists','crew'];
+const TABS = ['home','stats','updates','photos','lists','crew','ideas'];
 const curTab = () => { const t = location.hash.slice(1); return TABS.includes(t) ? t : 'home'; };
 let lastTab = null;
 function route(){
@@ -600,6 +607,7 @@ function route(){
   if (t === 'photos' && S) renderTimeline();
   if (t === 'home') drawForest();
   if (t === 'stats') drawTape();
+  if (t === 'ideas') { store.set(`bc:ideas:${me}`, String(Date.now())); markNewsSeen(); renderIdeas(); }
 }
 addEventListener('hashchange', route);
 
@@ -711,6 +719,96 @@ $('#timeline').addEventListener('click', e => {
 const closeLb = () => { $('#lightbox').hidden = true; $('#lbImg').removeAttribute('src'); };
 $('#lbClose').addEventListener('click', closeLb);
 $('#lightbox').addEventListener('click', e => { if (e.target === $('#lightbox')) closeLb(); });
+
+// ---------- View as (admins) ----------
+function renderViewAs(){
+  const v = viewMember(), box = $('#viewAsBox');
+  box.hidden = !realAdmin();
+  if (realAdmin()) {
+    const cur = $('#va-who').value;
+    $('#va-who').innerHTML = members.filter(m => m.email !== me).map(m => `<option value="${esc(m.email)}">${esc(m.display_name || m.email)} (${esc(REL[m.relation] || REL.crew)}${m.role === 'admin' ? ', admin' : ''})</option>`).join('');
+    if (cur) $('#va-who').value = cur;
+  }
+  document.body.classList.toggle('viewing', !!v);
+  $('#viewBar').hidden = !v;
+  if (v) $('#vaName').textContent = v.display_name || v.email;
+}
+function setViewAs(email){
+  viewAs = email || null; supFor = null;
+  try { email ? sessionStorage.setItem('bc-viewas', email) : sessionStorage.removeItem('bc-viewas'); } catch (e) {}
+  render(); route();
+}
+$('#viewAsForm').addEventListener('submit', e => { e.preventDefault(); const v = $('#va-who').value; if (v) { setViewAs(v); location.hash = '#home'; } });
+$('#vaExit').addEventListener('click', () => setViewAs(null));
+// While previewing, nothing gets saved.
+document.addEventListener('submit', e => {
+  if (!viewMember() || e.target.closest('#viewAsForm')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); flash("You're previewing, so nothing was saved.");
+}, true);
+
+// ---------- Ideas: feedback from the crew ----------
+const IDEA_KIND = { wish: "I'd love to see", better: 'Could be better', fun: 'Fun idea', broken: "Something's off" };
+const IDEA_ST = { new: 'Open', planned: 'Planned', done: 'Done', notnow: 'Not now' };
+let ideaKind = 'wish', ideaFilter = 'open';
+const NEWS = window.BUMP_NEWS || [];
+let newsAll = false;
+function renderNews(){
+  const seen = store.get(`bc:news:${me}`), latest = NEWS[0];
+  const fresh = !!latest && seen !== latest.id;
+  // Someone brand new doesn't need a "what's new" card: mark it seen the first time.
+  if (latest && seen === null) store.set(`bc:news:${me}`, latest.id);
+  $('#newsBand').hidden = !fresh || seen === null || curTab() === 'ideas';
+  if (latest) $('#newsCardTitle').textContent = latest.title;
+  const list = newsAll ? NEWS : NEWS.slice(0, 2);
+  $('#newsList').innerHTML = list.map(n => `<li><time>${esc(fmt(pd(n.date), {month:'long', day:'numeric', year:'numeric'}))}</time><b>${esc(n.title)}</b><ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`).join('');
+  $('#newsMore').hidden = newsAll || NEWS.length <= 2;
+}
+const markNewsSeen = () => { if (NEWS[0]) store.set(`bc:news:${me}`, NEWS[0].id); $('#newsBand').hidden = true; };
+$('#newsCardX').addEventListener('click', markNewsSeen);
+$('#newsMore').addEventListener('click', () => { newsAll = true; renderNews(); });
+function renderIdeas(){
+  renderNews();
+  const admins = members.filter(m => m.role === 'admin' && m.email !== me).map(m => m.display_name || m.email.split('@')[0]);
+  $('#ideaPrivLabel').textContent = admins.length ? 'Keep it private: only ' + joinNames(admins) + ' will see it' : 'Keep it private';
+  const seen = Number(store.get(`bc:ideas:${me}`) || 0);
+  $('#ideaDot').hidden = curTab() === 'ideas' || (!ideas.some(i => i.email !== me && stamp(i.created_at) > seen) && (!NEWS[0] || [null, NEWS[0].id].includes(store.get(`bc:news:${me}`))));
+  const inF = i => ideaFilter === 'open' ? i.status === 'new' : ideaFilter === 'planned' ? i.status === 'planned' : (i.status === 'done' || i.status === 'notnow');
+  const list = ideas.filter(inF).map(i => ({...i, v: ideaVotes.filter(v => v.idea_id === i.id)})).sort((a, b) => b.v.length - a.v.length || String(b.created_at).localeCompare(String(a.created_at)));
+  $('#ideaList').innerHTML = list.length ? list.map(i => {
+    const mine = i.v.some(v => v.email === me);
+    const st = isAdmin() ? `<select class="ideast" data-id="${esc(i.id)}" aria-label="Status">${Object.entries(IDEA_ST).map(([k, t]) => `<option value="${k}"${i.status === k ? ' selected' : ''}>${t}</option>`).join('')}</select>` : (i.status !== 'new' ? `<span class="kind st">${esc(IDEA_ST[i.status])}</span>` : '');
+    return `<li><div class="main"><span class="ik">${esc(IDEA_KIND[i.kind] || 'Idea')}${i.private ? ' · Private' : ''}</span><span class="ib">${esc(i.body)}</span><span>From ${esc(who(i.email))} · ${esc(fmt(new Date(i.created_at)))}</span></div><div class="acts"><button class="pillbtn ivote${mine ? ' on' : ''}" data-id="${esc(i.id)}" aria-pressed="${mine}" aria-label="Plus one">+1 ${i.v.length || ''}</button>${st}${(i.email === me || isAdmin()) ? `<button class="link idel" data-id="${esc(i.id)}">Remove</button>` : ''}</div></li>`;
+  }).join('') : `<li class="empty">${ideaFilter === 'open' ? 'No open ideas yet. Be the first!' : ideaFilter === 'planned' ? 'Nothing planned yet.' : 'Nothing done yet.'}</li>`;
+}
+document.querySelectorAll('.ideakinds button').forEach(b => b.addEventListener('click', () => {
+  ideaKind = b.dataset.k; document.querySelectorAll('.ideakinds button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  $('#idea-body').placeholder = { wish: 'A countdown to the baby shower', better: 'The photos load slowly for me', fun: 'A guess-the-baby-food game', broken: 'The date picker looks off on my phone' }[ideaKind];
+}));
+document.querySelectorAll('.ideafilter button').forEach(b => b.addEventListener('click', () => {
+  ideaFilter = b.dataset.f; document.querySelectorAll('.ideafilter button').forEach(x => x.setAttribute('aria-selected', String(x === b))); renderIdeas();
+}));
+$('#ideaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('#idea-body').value.trim(); if (!body) return;
+  const b = $('#ideaForm .btn'); busy(b, true);
+  const { error } = await sb.from('ideas').insert({ kind: ideaKind, body, private: $('#idea-private').checked, status: 'new' });
+  busy(b, false);
+  if (error) { flash('Could not send that'); return; }
+  $('#idea-body').value = ''; $('#idea-private').checked = false; flash('Thanks! Sent.'); reload();
+});
+$('#ideaList').addEventListener('click', async e => {
+  const v = e.target.closest('.ivote');
+  if (v) { const on = v.classList.contains('on'); const { error } = on ? await sb.from('idea_votes').delete().eq('idea_id', v.dataset.id).eq('email', me) : await sb.from('idea_votes').insert({ idea_id: v.dataset.id }); if (error) flash('Could not vote'); else reload(); return; }
+  const d = e.target.closest('.idel'); if (!d) return;
+  if (!d.dataset.armed) { d.dataset.armed = '1'; d.textContent = 'Tap again to remove'; return; }
+  const { error } = await sb.from('ideas').delete().eq('id', d.dataset.id);
+  if (error) flash('Could not remove'); else reload();
+});
+$('#ideaList').addEventListener('change', async e => {
+  const s2 = e.target.closest('.ideast'); if (!s2) return;
+  const { error } = await sb.from('ideas').update({ status: s2.value }).eq('id', s2.dataset.id);
+  if (error) flash('Could not update'); else { flash('Marked ' + IDEA_ST[s2.value].toLowerCase()); reload(); }
+});
 
 // ---------- Mom's week: cravings, can't-stands and the rest ----------
 const MW_KINDS = [['craving','Craving'],['cant',"Can't stand"],['symptom','Symptom of the week'],['mood','Mood'],['loving','Loving'],['sleep','Sleep report'],['weird','Weirdest moment']];
@@ -864,8 +962,8 @@ function renderLists(){
   $('#todos').innerHTML = td.length ? td.map(t => item(t, "I'll do it")).join('') : '<li class="empty">Nothing on the list yet.</li>';
   $('#registry').innerHTML = rg.length ? rg.map(t => item(t, "I'll get it")).join('') : '<li class="empty">Nothing to get yet.</li>';
 }
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+document.querySelectorAll('#scr-lists .seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#scr-lists .seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + b.dataset.pane; });
 }));
 $('#nameForm').addEventListener('submit', async e => {

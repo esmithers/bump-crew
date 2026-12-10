@@ -1,0 +1,19 @@
+// What's new in Bump Crew. Newest first. Add an entry each time something ships.
+window.BUMP_NEWS = [
+  { id: '2026-12-09-c', date: '2026-12-09', title: 'Ideas, a journal, and Laura\'s week',
+    items: [
+      'New Ideas tab: share wishes, fixes and fun ideas, and +1 the ones you like.',
+      "Laura can fill in “This week, I'm…” on Home: cravings, can't-stands, symptoms and the rest.",
+      'Laura and Max have a journal on the Updates tab. Entries are private unless they choose to share.',
+      'Invites now come with a welcome email.'
+    ] },
+  { id: '2026-12-09-b', date: '2026-12-09', title: 'Firsts, the big reveal, and the pets',
+    items: [
+      "Baby's firsts: a timeline of the moments worth remembering, on the Photos tab.",
+      'Photos can go on any past week, for older bump photos and ultrasounds.',
+      'Duncan, Stan and Leo now look like themselves.',
+      'A song a week from Yeahhh Becky, picked by Auntie Ellie.'
+    ] },
+  { id: '2026-12-09-a', date: '2026-12-09', title: 'Bump Crew is live',
+    items: ['The countdown, weekly updates, photos, names, the baby pool and more, just for the crew.'] }
+];
