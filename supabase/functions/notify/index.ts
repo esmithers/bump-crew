@@ -95,6 +95,7 @@ async function send(emails: string[], msg: { title: string; body: string; url: s
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: 60 * 60 * 24 });
       sent++;
     } catch (e: any) {
+      console.error('push failed', e?.statusCode, String(e?.body || e?.message || e).slice(0, 300), String(s.endpoint).slice(0, 60));
       if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from('push_subs').delete().eq('endpoint', s.endpoint);
     }
   }
