@@ -511,6 +511,15 @@ create policy plreq_delete on public.playlist_requests for delete to authenticat
 
 do $$ begin alter publication supabase_realtime add table public.playlist_requests; exception when duplicate_object then null; end $$;
 
+-- ---------- Private posts ----------
+alter table public.posts add column if not exists visibility text not null default 'everyone' check (visibility in ('everyone','parents','me'));
+drop policy if exists posts_read on public.posts;
+create policy posts_read on public.posts for select to authenticated using (
+  public.my_role() is not null and (
+    visibility = 'everyone'
+    or author_email = public.my_email()
+    or (visibility = 'parents' and public.my_relation() in ('mom','partner'))));
+
 -- Nothing is readable without signing in.
 revoke all on public.members, public.settings, public.posts, public.guesses, public.reactions, public.photos from anon;
 revoke all on public.names, public.name_votes, public.todos, public.song_picks, public.letters, public.notes, public.notif_prefs, public.push_subs from anon;

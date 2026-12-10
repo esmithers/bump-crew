@@ -94,9 +94,9 @@ Deno.serve(async req => {
 
   if (body.table === 'posts' && body.type === 'INSERT') {
     const p = body.record;
-    if (p.notify !== 'none') {
+    if (p.notify !== 'none' && p.visibility !== 'me') {
       const isAppt = p.kind === 'appt';
-      const to = pick(members, prefs, { category: 'updates', audience: p.notify, famKey: isAppt ? 'fam_appts' : undefined, settings, exclude: p.author_email });
+      const to = pick(members, prefs, { category: 'updates', audience: p.visibility === 'parents' ? 'parents' : p.notify, famKey: isAppt ? 'fam_appts' : undefined, settings, exclude: p.author_email });
       sent = await send(to, { title: `${name(p.author_email)} · ${KIND[p.kind] || 'Update'}`, body: clip(p.text), url: './#updates', tag: 'post-' + p.id });
     }
   } else if (body.table === 'photos' && body.type === 'INSERT') {
@@ -108,8 +108,10 @@ Deno.serve(async req => {
     // Appointment reminders for tomorrow.
     const { data: appts } = await sb.from('posts').select('*').eq('kind', 'appt').eq('date', tomorrow);
     for (const a of appts ?? []) {
-      if (a.notify === 'none') continue;
-      const to = pick(members, prefs, { category: 'appts', audience: a.notify, famKey: 'fam_appts', settings });
+      // Private appointments remind only the person who posted them.
+      const to = a.visibility === 'me'
+        ? (prefs[a.author_email]?.appts === false ? [] : [a.author_email])
+        : a.notify === 'none' ? [] : pick(members, prefs, { category: 'appts', audience: a.visibility === 'parents' ? 'parents' : a.notify, famKey: 'fam_appts', settings });
       sent += await send(to, { title: 'Tomorrow', body: clip(a.text), url: './#updates', tag: 'appt-' + a.id });
     }
     // New week note.
