@@ -49,8 +49,8 @@
     const mom = S.mom || 'Laura', nick = (S.nick || '').trim();
     const baby = nick || 'the baby', isMom = rel === 'mom', parent = rel === 'mom' || rel === 'partner';
     const L = [];
-    L.push({ tab: 'home', sel: ['#feedBand .feed'], req: true, title: 'What the crew\u2019s been up to',
-      text: `The top of Home shows what\u2019s new since you last looked: updates, photos, songs, names and more. Tap any line to jump to it.` });
+    L.push({ tab: 'home', sel: ['#feedBox'], req: true, title: 'What the crew\u2019s been up to',
+      text: `Tap \u201cFrom the crew\u201d to see what\u2019s new since you last looked. \u201cOpen the crew feed\u201d shows everything.` });
     L.push({ tab: 'home', sel: ['#scr-home .htext', '#title'], title: 'Welcome home',
       text: `The countdown, how big ${baby} is this week, and ${mom}’s “This week, I’m…” list. This week’s songs are here too.` });
     if (isMom) L.push({ tab: 'home', sel: ['#momWk'], req: true, title: 'Your week, in your words',

@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v26';
+const APP_VER = 'bump-crew-v27';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -116,7 +116,7 @@ function render(){
   $('#waiting').hidden = has || isAdmin();
   ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
-  renderCouple(); renderLists(); renderIdeas(); renderFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
+  renderCouple(); renderLists(); renderIdeas(); renderCrewFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
@@ -692,7 +692,7 @@ $('#crew').addEventListener('click', async e => {
 });
 
 // ---------- Tabs ----------
-const TABS = ['home','stats','updates','photos','lists','crew','ideas','music'];
+const TABS = ['home','stats','updates','photos','lists','crew','ideas','music','feed'];
 const curTab = () => { const t = location.hash.slice(1); return TABS.includes(t) ? t : 'home'; };
 let lastTab = null;
 function route(){
@@ -703,6 +703,7 @@ function route(){
   if (t === 'updates') { store.set(`bc:seen:${me}`, String(Date.now())); renderUnread(); }
   if (t === 'photos' && S) renderTimeline();
   if (t === 'home') drawForest();
+  if (t === 'feed') { feedPageN = 40; renderFeedPage(); }
   if (t === 'stats') drawTape();
   if (t === 'ideas') { store.set(`bc:ideas:${me}`, String(Date.now())); markNewsSeen(); renderIdeas(); }
 }
@@ -862,7 +863,7 @@ const NEWS = window.BUMP_NEWS || [];
 let newsAll = false;
 // ---------- Crew feed: what everyone's been up to ----------
 // Built from what this person can already see (the database only sends them what they're allowed to see).
-let feedAll = false, feedPrev = null;
+let feedPrev = null;
 const feedKey = () => `bc:feed:${me}`;
 const ago = t => { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'now'; if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h'; const d = Math.round(h / 24); return d < 7 ? d + 'd' : fmt(new Date(t)); };
 function feedItems(){
@@ -881,22 +882,35 @@ function feedItems(){
   const n = NEWS[0]; if (n) add(n.date + 'T12:00:00', '✨', `Bump Crew got an update: ${esc(n.title)}`, '', '#ideas');
   return out.sort((a, b) => b.t - a.t);
 }
-function renderFeed(){
+const feedRow = (x, fresh) => `<li${fresh ? ' class="new"' : ''}><a href="${x.href}"><span class="fi" aria-hidden="true">${x.icon}</span><span class="ft">${x.html}${x.quote ? `<span class="fq">${esc(x.quote)}</span>` : ''}</span><time>${esc(ago(x.t))}</time></a></li>`;
+const isFresh = x => feedPrev && x.t > feedPrev && !x.mine;
+function renderCrewFeed(){
   if (feedPrev === null) feedPrev = Number(store.get(feedKey()) || 0);
-  const all = feedItems(), fresh = x => feedPrev && x.t > feedPrev && !x.mine;
-  const nNew = all.filter(fresh).length;
+  const all = feedItems(), nNew = all.filter(isFresh).length;
   $('#feedBand').hidden = !all.length;
-  $('#feedTitle').innerHTML = nNew ? `Since you were here<span class="feedn">${nNew} new</span>` : 'Latest from the crew';
-  const list = feedAll ? all.slice(0, 50) : all.slice(0, Math.max(4, Math.min(nNew, 8)));
-  $('#feedList').innerHTML = list.map(x => `<li${fresh(x) ? ' class="new"' : ''}><a href="${x.href}"><span class="fi" aria-hidden="true">${x.icon}</span><span class="ft">${x.html}${x.quote ? `<span class="fq">${esc(x.quote)}</span>` : ''}</span><time>${esc(ago(x.t))}</time></a></li>`).join('');
-  $('#feedMore').hidden = all.length <= list.length && !feedAll;
-  $('#feedMore').textContent = feedAll ? 'Show less' : 'See more';
-  $('#feedSeen').hidden = !nNew;
+  $('#feedTitle').innerHTML = 'From the crew' + (nNew ? `<span class="feedn">${nNew} new</span>` : '');
+  const top = all[0];
+  $('#feedLast').textContent = top ? top.html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') : '';
+  // Collapsed unless you opened it last time.
+  if (store.get(`bc:feedopen:${me}`) === '1') $('#feedBox').open = true;
+  $('#feedList').innerHTML = all.slice(0, 4).map(x => feedRow(x, isFresh(x))).join('');
+  if (curTab() === 'feed') renderFeedPage();
   // Anything you've now seen won't count as new next time you open the app.
   if (all.length && !viewMember()) store.set(feedKey(), String(Math.max(Date.now(), all[0].t)));
 }
-$('#feedMore').addEventListener('click', () => { feedAll = !feedAll; renderFeed(); });
-$('#feedSeen').addEventListener('click', () => { feedPrev = Date.now(); renderFeed(); });
+$('#feedBox').addEventListener('toggle', () => store.set(`bc:feedopen:${me}`, $('#feedBox').open ? '1' : '0'));
+let feedPageN = 40;
+function renderFeedPage(){
+  const all = feedItems(), list = all.slice(0, feedPageN);
+  const k = x => x.toDateString(), today = new Date(), yest = new Date(); yest.setDate(yest.getDate() - 1);
+  const day = t => { const d = new Date(t); return k(d) === k(today) ? 'Today' : k(d) === k(yest) ? 'Yesterday' : fmt(d, {weekday:'long', month:'long', day:'numeric'}); };
+  let html = '', cur = null;
+  list.forEach(x => { const d = day(x.t); if (d !== cur) { html += (cur ? '</ol>' : '') + `<h2>${esc(d)}</h2><ol class="feedlist">`; cur = d; } html += feedRow(x, isFresh(x)); });
+  if (cur) html += '</ol>';
+  $('#feedPage').innerHTML = html || '<p class="note">Nothing yet. Once the crew starts posting, it all shows up here.</p>';
+  $('#feedPageMore').hidden = all.length <= list.length;
+}
+$('#feedPageMore').addEventListener('click', () => { feedPageN += 40; renderFeedPage(); });
 
 function renderNews(){
   const seen = store.get(`bc:news:${me}`), latest = NEWS[0];
