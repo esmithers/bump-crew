@@ -48,7 +48,7 @@ const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester s
 const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
 
 // ---------- State ----------
-let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
 const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
 const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 const isAdmin = () => role === 'admin';
@@ -104,7 +104,7 @@ function render(){
   $('#waiting').hidden = has || isAdmin();
   ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
-  renderCouple(); renderLists(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); } if (curTab() === 'photos') renderTimeline();
+  renderCouple(); renderLists(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
@@ -212,9 +212,19 @@ const parsePets = str => String(str || '').split(',').map(x => x.trim()).filter(
 });
 const petsText = arr => (arr || []).map(p => p.name + (p.kind === 'pet' ? '' : ' (' + p.kind + ')')).join(', ');
 const joinNames = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
-function petSVG(kind){
-  if (kind === 'dog') return '<svg viewBox="0 0 40 40"><g fill="currentColor"><ellipse cx="23" cy="29" rx="11" ry="9.5"/><rect x="11.5" y="24" width="6" height="16" rx="2.5"/><rect x="25" y="33" width="9" height="7" rx="3"/><circle cx="14" cy="15" r="7"/><ellipse cx="7" cy="18.5" rx="5.2" ry="3.6"/><ellipse cx="18.5" cy="15.5" rx="3" ry="6.2" transform="rotate(-12 18.5 15.5)"/></g><path d="M33 31 C37 29 38 25 37.5 21" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-  if (kind === 'cat') return '<svg viewBox="0 0 40 40"><g fill="currentColor"><ellipse cx="18" cy="30" rx="10" ry="10"/><rect x="21" y="27" width="5.5" height="13" rx="2.5"/><circle cx="25.5" cy="15.5" r="6.5"/><path d="M20 12.5 21.8 4.5 25.5 9.8Z"/><path d="M26.5 9.6 31 3.8 31.6 12Z"/></g><path d="M9.5 37 C3 36 1.5 30 4.5 25.5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+// Drawn from photos of the real pets. Looks are matched by name, then by kind.
+const PET_LOOK = { duncan: 'duncan', stan: 'orangecat', leo: 'graycat' };
+const PET_ART = {
+  duncan: '<svg viewBox="0 0 40 40"><path d="M25 34c7 1 12-3 11-10-.5-4-3.5-5.5-5-3.5 1.5 3 .5 7-5 8.5z" fill="#232625"/><path d="M31 21.5c1.5-1 3.2 0 3.6 1.6" stroke="#232625" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M11 39c-1-8 1-14 7-15s9 5 9 15z" fill="#232625"/><path d="M16.8 27.5c1.2-.8 2.2-.8 3.4 0l-.6 4.5-1.1 1.4-1.1-1.4z" fill="#f4f2ec"/><rect x="13" y="31" width="4" height="8" rx="2" fill="#232625"/><rect x="20" y="31" width="4" height="8" rx="2" fill="#232625"/><ellipse cx="15" cy="38.6" rx="2.4" ry="1.4" fill="#f4f2ec"/><ellipse cx="22" cy="38.6" rx="2.4" ry="1.4" fill="#f4f2ec"/><path d="M11.5 11 9.5 1.5 16 8zM25.5 11 28.5 1.5 21 8z" fill="#232625"/><path d="M11.6 8.5 10.8 4.4 13.8 7.6zM25.6 8.5 27 4.4 23.4 7.4z" fill="#7a5a55"/><circle cx="18.5" cy="14" r="7.6" fill="#232625"/><ellipse cx="18.5" cy="18.4" rx="3.2" ry="2.5" fill="#4b4e4b"/><ellipse cx="18.5" cy="16.6" rx="1.6" ry="1.1" fill="#0f1110"/><circle cx="15.6" cy="12.8" r="1.2" fill="#4a3222"/><circle cx="21.4" cy="12.8" r="1.2" fill="#4a3222"/><circle cx="15.9" cy="12.5" r=".4" fill="#fff"/><circle cx="21.7" cy="12.5" r=".4" fill="#fff"/><rect x="17" y="23" width="3" height="3" rx=".5" transform="rotate(45 18.5 24.5)" fill="#cf8a3c"/></svg>',
+  orangecat: '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="15" ry="9.5" fill="#d9924a"/><ellipse cx="20" cy="31.5" rx="8.5" ry="7.5" fill="#f4f2ec"/><path d="M12.4 13 11.6 4.6 17.6 9.4zM27.6 13 28.4 4.6 22.4 9.4z" fill="#d9924a"/><path d="M13.1 10.6 12.8 6.8 15.8 9.2zM26.9 10.6 27.2 6.8 24.2 9.2z" fill="#e6a9a3"/><circle cx="20" cy="17" r="8.4" fill="#f4f2ec"/><path d="M11.8 15.4c0-6 4-8.6 8.2-8.6s8.2 2.6 8.2 8.6c-2-2.4-3.6-3-4.6-3-1.2 0-2.4 1.6-3.6 1.6s-2.4-1.6-3.6-1.6c-1 0-2.6.6-4.6 3z" fill="#d9924a"/><circle cx="16.7" cy="17" r="1.3" fill="#8f8f5a"/><circle cx="23.3" cy="17" r="1.3" fill="#8f8f5a"/><path d="M18.9 19.8h2.2L20 21.1z" fill="#e6a0a0"/><circle cx="20" cy="25.2" r="1.2" fill="#b9bcbe"/></svg>',
+  graycat: '<svg viewBox="0 0 40 40"><path d="M27 37c6 1 9-2 8-6" stroke="#8a9196" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="29" rx="9" ry="10" fill="#8a9196"/><ellipse cx="20" cy="28" rx="5.4" ry="7.2" fill="#f4f2ec"/><rect x="15" y="30" width="4" height="9.4" rx="2" fill="#f4f2ec"/><rect x="21" y="30" width="4" height="9.4" rx="2" fill="#f4f2ec"/><path d="M13.6 12 12.6 3.4 18.4 8.4zM26.4 12 27.4 3.4 21.6 8.4z" fill="#8a9196"/><path d="M14.2 9.8 13.9 5.8 16.8 8.4zM25.8 9.8 26.1 5.8 23.2 8.4z" fill="#e6a9a3"/><circle cx="20" cy="15.5" r="7.6" fill="#f4f2ec"/><path d="M12.6 13.6c.6-5 3.6-7.2 7.4-7.2s6.8 2.2 7.4 7.2c-1.4 1.6-2.4 2.6-3.4 2.6-1.6 0-2.2-2.8-4-2.8s-2.4 2.8-4 2.8c-1 0-2-1-3.4-2.6z" fill="#8a9196"/><path d="M19.2 7.2h1.6l-.8 6.4z" fill="#f4f2ec"/><circle cx="16.8" cy="15.4" r="1.2" fill="#5d6b4e"/><circle cx="23.2" cy="15.4" r="1.2" fill="#5d6b4e"/><path d="M18.9 18.2h2.2L20 19.5z" fill="#e6a0a0"/><circle cx="20" cy="23.6" r="1.5" fill="#c9463d"/></svg>'
+};
+function petSVG(p){
+  const pet = typeof p === 'string' ? { kind: p, name: '' } : p;
+  const look = PET_LOOK[String(pet.name || '').trim().toLowerCase()];
+  if (look) return PET_ART[look];
+  if (pet.kind === 'dog') return PET_ART.duncan;
+  if (pet.kind === 'cat') return PET_ART.graycat;
   return '<svg viewBox="0 0 40 40"><g fill="currentColor"><circle cx="20" cy="26" r="8"/><circle cx="11" cy="15" r="3.6"/><circle cx="17" cy="10" r="3.6"/><circle cx="24" cy="10" r="3.6"/><circle cx="30" cy="15" r="3.6"/></g></svg>';
 }
 function renderPets(w){
@@ -222,7 +232,7 @@ function renderPets(w){
   card.hidden = !pets.length; if (!pets.length) return;
   const dogs = pets.filter(p => p.kind === 'dog').map(p => p.name), cats = pets.filter(p => p.kind === 'cat').map(p => p.name), all = pets.map(p => p.name);
   $('#petTitle').textContent = joinNames(all) + ' this week';
-  $('#petIcons').innerHTML = pets.map(p => petSVG(p.kind)).join('');
+  $('#petIcons').innerHTML = pets.map(p => petSVG(p)).join('');
   const fill = t => t.replace('{dog}', dogs[0] || '').replace('{cat2}', cats[1] || '').replace('{cats}', joinNames(cats)).replace('{cat}', cats[0] || '').replace('{pets}', joinNames(all));
   const ok = (FUN.petLines || []).filter(t => (!/{dog}/.test(t) || dogs.length) && (!/{cat2}/.test(t) || cats.length > 1) && (!/{cats}/.test(t) || cats.length > 1) && (!/{cat}/.test(t) || cats.length) && (!/{pets}/.test(t) || all.length > 1));
   $('#petFun').textContent = ok.length ? fill(ok[w % ok.length]) : joinNames(all) + ' are getting ready too.';
@@ -237,7 +247,8 @@ function renderNumber(w, g){
   $('#numTitle').textContent = 'Week ' + n + ' in songs' + (book ? ' and books' : '');
   renderPicks(n);
   renderChi(n);
-  $('#numBody').innerHTML = (song ? pickHTML(song, 'song') + (song.bonus ? pickHTML(song.bonus, 'song') : '') : '<p class="note">No song for this week yet.</p>') + (book ? pickHTML(book, 'book') : '');
+  const becky = (FUN.becky || {})[n];
+  $('#numBody').innerHTML = (song ? pickHTML(song, 'song') + (song.bonus ? pickHTML(song.bonus, 'song') : '') : '<p class="note">No song for this week yet.</p>') + (becky ? pickHTML({...becky, who:'auntie'}, 'song') : '') + (book ? pickHTML(book, 'book') : '');
 }
 
 const TEAMC = {Bears:'#c83803', Bulls:'#ce1141', Blackhawks:'#cf0a2c', Cubs:'#0e3386'};
@@ -275,7 +286,7 @@ function renderBadges(g){
 
 function renderSoundtrack(g){
   const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
-  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); picks.filter(p => p.week === w).forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
+  for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w).forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email)}])); }
   $('#tracks').innerHTML = list.map(([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
   const nx = FUN.songs[last + 1];
   if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
@@ -379,7 +390,7 @@ function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-part
 // ---------- Data ----------
 async function loadAll(){
   if (!sb || !me) return;
-  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt] = await Promise.all([
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs] = await Promise.all([
     sb.rpc('my_role'),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
@@ -395,13 +406,14 @@ async function loadAll(){
     sb.from('letters').select('*').order('created_at', {ascending:true}),
     sb.rpc('letter_envelopes'),
     sb.from('notes').select('*').order('week', {ascending:true}),
+    sb.from('firsts').select('*').order('happened_on', {ascending:true}),
   ]);
   if (r.error) { flash('Could not connect. Check your internet.'); return; }
   role = r.data || null;
   if (!role) { $('#deniedEmail').textContent = me; show('#denied'); stopLive(); return; }
   show('#app');
   const prevDue = S && S.due;
-  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || [];
+  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || [];
   if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
@@ -413,7 +425,7 @@ const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
 function startLive(){
   stopLive();
   channel = sb.channel('crew');
-  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
+  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
   channel.subscribe();
 }
 function stopLive(){ if (channel) { sb.removeChannel(channel); channel = null; } }
@@ -510,7 +522,8 @@ async function uploadBump(f, w){
   } catch (err) { flash('Could not upload that photo'); }
 }
 $('#photoIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; uploadBump(f, viewWk); });
-$('#tlIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (S) uploadBump(f, Math.min(Math.max(gest(S.due).w, 1), 45)); });
+$('#tlIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (S) uploadBump(f, Number($('#tlWeek').value) || Math.min(Math.max(gest(S.due).w, 1), 45)); });
+$('#tlWeek').addEventListener('change', () => { tlPicked = true; renderTlBtn(); });
 $('#photoBox').addEventListener('click', async e => {
   const b = e.target.closest('.delph'); if (!b) return;
   if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
@@ -605,9 +618,9 @@ function drawForest(){
   if (pets.length) {
     const size = W2 < 560 ? 30 : 38, start = Math.min(W2 * .62, W2 - pets.length * (size + 4) - 16);
     pets.forEach((p, i) => {
-      const sz = p.kind === 'dog' ? size * 1.15 : size, x = start + i * (size + 6), y = H2 - sz - 2;
-      const inner = petSVG(p.kind).replace('<svg viewBox="0 0 40 40">', '').replace('</svg>', '');
-      h += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(sz / 40).toFixed(3)})" style="color:var(--rose)" opacity=".85"><title>${esc(p.name)}</title>${inner}</g>`;
+      const sz = size * 1.2, x = start + i * (size + 8), y = H2 - sz - 1;
+      const inner = petSVG(p).replace('<svg viewBox="0 0 40 40">', '').replace('</svg>', '');
+      h += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(sz / 40).toFixed(3)})" style="color:var(--rose)"><title>${esc(p.name)}</title>${inner}</g>`;
     });
   }
   svg.setAttribute('viewBox', `0 0 ${W2} ${H2}`);
@@ -643,12 +656,20 @@ $('#coupleIn').addEventListener('change', async e => {
 });
 
 // ---------- Photo timeline ----------
+let tlPicked = false, tlByWeek = {};
+function renderTlBtn(){
+  if (!S) return;
+  const cur = Math.min(Math.max(gest(S.due).w, 1), 45), w = Number($('#tlWeek').value) || cur;
+  $('#tlBtn').textContent = w === cur ? (tlByWeek[cur] ? 'Add another week ' + cur + ' photo' : "Add this week's photo") : 'Add a week ' + w + ' photo';
+}
 async function renderTimeline(){
   if (!S) return;
   const g = gest(S.due), cur = Math.min(Math.max(g.w, 1), 45), byWeek = {};
   photos.forEach(p => { (byWeek[p.week] = byWeek[p.week] || []).push(p); });
   const weeks = Object.keys(byWeek).map(Number).sort((a, b) => b - a);
-  $('#tlBtn').textContent = byWeek[cur] ? 'Add another week ' + cur + ' photo' : 'Add this week\'s photo (week ' + cur + ')';
+  const sel = $('#tlWeek'), keep = tlPicked ? Number(sel.value) : cur;
+  sel.innerHTML = Array.from({length: cur}, (_, i) => cur - i).map(w => `<option value="${w}"${w === keep ? ' selected' : ''}>${w === cur ? w + ' (now)' : w}</option>`).join('');
+  tlByWeek = byWeek; renderTlBtn();
   const items = [];
   if (!byWeek[cur]) items.push(`<li class="todo"><button type="button" data-add="1"><span class="noimg">Week ${cur} is waiting<br>for its photo</span><span class="cap">Week ${cur}</span></button></li>`);
   weeks.forEach(w => byWeek[w].forEach((p, i) => items.push(`<li><button type="button" data-path="${esc(p.path)}" data-w="${w}"><span class="noimg" data-img="${esc(p.path)}"></span><span class="cap">Week ${w}${byWeek[w].length > 1 ? ' · ' + (i + 1) : ''}</span></button></li>`)));
@@ -673,6 +694,73 @@ $('#timeline').addEventListener('click', e => {
 const closeLb = () => { $('#lightbox').hidden = true; $('#lbImg').removeAttribute('src'); };
 $('#lbClose').addEventListener('click', closeLb);
 $('#lightbox').addEventListener('click', e => { if (e.target === $('#lightbox')) closeLb(); });
+
+// ---------- Baby's firsts ----------
+function renderFirsts(){
+  const list = [...firsts].sort((a, b) => String(a.happened_on).localeCompare(String(b.happened_on)) || String(a.created_at).localeCompare(String(b.created_at)));
+  $('#firstList').innerHTML = list.length ? list.map(f => `<li><time>${esc(fmt(pd(f.happened_on), {month:'long', day:'numeric', year:'numeric'}))}${S && S.due && !S.born ? ' · week ' + Math.max(0, Math.floor((pd(f.happened_on) - (pd(S.due) - 280*DAY)) / (7*DAY))) : ''}</time><b>${esc(f.title)}</b>${f.note ? `<p>${esc(f.note)}</p>` : ''}<span class="by">Added by ${esc(who(f.email))}${(f.email === me || isAdmin()) ? ` · <button class="link delfirst" data-id="${esc(f.id)}">Remove</button>` : ''}</span></li>`).join('')
+    : '<li class="empty">Nothing yet. The heartbeat is usually first.</li>';
+  if (!$('#f-date').value) $('#f-date').value = ymd(now());
+}
+$('#firstForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('#f-title').value.trim(), date = $('#f-date').value, note = $('#f-note').value.trim();
+  if (!title || !date) return;
+  const { error } = await sb.from('firsts').insert({ title, happened_on: date, note: note || null });
+  if (error) { flash('Could not add that'); return; }
+  $('#f-title').value = ''; $('#f-note').value = ''; flash('Added'); reload();
+});
+$('#firstList').addEventListener('click', async e => {
+  const b = e.target.closest('.delfirst'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
+  const { error } = await sb.from('firsts').delete().eq('id', b.dataset.id);
+  if (error) flash('Could not remove'); else reload();
+});
+
+// ---------- The big reveal ----------
+const revealKey = () => 'bc-reveal-' + (S && S.reveal_at);
+function revealSeen(){ try { return localStorage.getItem(revealKey()) === '1'; } catch (e) { return false; } }
+function renderReveal(){
+  const on = !!(S && S.reveal_at && S.reveal_text), card = $('#revealCard');
+  $('#revealBand').hidden = !on;
+  if (on) {
+    const parents = S.mom ? (S.partner ? S.mom + ' & ' + S.partner : S.mom) : 'The parents';
+    $('#revealText').textContent = S.reveal_text;
+    const open = revealSeen();
+    card.classList.toggle('open', open);
+    $('#revealKicker').textContent = open ? 'From ' + parents : parents + ' have news';
+    card.setAttribute('aria-label', open ? S.reveal_text : parents + ' have news. Tap to open.');
+  }
+  const box = $('#revealBox'); box.hidden = !isAdmin() || !(S && S.due);
+  if (!box.hidden) {
+    $('#rvUndoWrap').hidden = !on;
+    $('#rvBtn').textContent = on ? 'Update the news' : 'Reveal to everyone';
+    if (on && document.activeElement !== $('#rv-text')) $('#rv-text').value = S.reveal_text;
+  }
+}
+$('#revealCard').addEventListener('click', () => {
+  if ($('#revealCard').classList.contains('open')) return;
+  try { localStorage.setItem(revealKey(), '1'); } catch (e) {}
+  confetti(); renderReveal();
+});
+$('#revealForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('#rv-text').value.trim(); if (!text) return;
+  const first = !(S && S.reveal_at);
+  if (first && !$('#rvBtn').dataset.armed) { $('#rvBtn').dataset.armed = '1'; $('#rvBtn').textContent = 'Tap again to tell everyone'; return; }
+  delete $('#rvBtn').dataset.armed;
+  const { error } = await sb.from('settings').update({ reveal_text: text, reveal_at: first ? new Date().toISOString() : S.reveal_at }).eq('id', 1);
+  if (error) { flash('Could not save the reveal'); return; }
+  if (first) await sb.from('posts').insert({ kind: 'update', date: ymd(now()), text: 'Big news! Open the app to see it.', notify: 'everyone' });
+  flash(first ? 'Revealed!' : 'Updated'); reload();
+});
+$('#rvUndo').addEventListener('click', async e => {
+  const b = e.currentTarget;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to take it back'; return; }
+  delete b.dataset.armed; b.textContent = 'Take the reveal back';
+  const { error } = await sb.from('settings').update({ reveal_text: null, reveal_at: null }).eq('id', 1);
+  if (error) flash('Could not undo'); else { $('#rv-text').value = ''; reload(); }
+});
 
 // ---------- Lists: names, to-do, registry ----------
 const KINDN = {any:'Either', girl:'Girl', boy:'Boy'};
