@@ -1052,21 +1052,30 @@ function renderMomWeek(w, isNow){
   card.hidden = !isMom && !items.length; if (card.hidden) return;
   $('#mwTitle').textContent = isMom ? (isNow ? "This week, you're…" : 'Week ' + w + ", you were…") : (isNow ? 'This week, ' + mom + "'s…" : 'Week ' + w + ', ' + mom + ' was…');
   $('#mwNote').textContent = isMom ? 'Only you can add to this. Everyone sees it.' : '';
+  // Filled categories (and the one being added to) are tiles; the empty ones wait in one row of small buttons.
+  const open = ([k]) => items.some(x => x.kind === k) || mwAdding === k;
+  $('#mwMore').innerHTML = isMom ? MW_KINDS.filter(x => !open(x)).map(([k, label]) => `<button type="button" class="add" data-k="${k}">+ ${esc(label)}</button>`).join('') : '';
+  $('#mwMore').hidden = !$('#mwMore').innerHTML;
+  $('#mwList').hidden = !MW_KINDS.some(open);
   $('#mwList').innerHTML = MW_KINDS.map(([k, label]) => {
     const its = items.filter(x => x.kind === k);
-    if (!isMom && !its.length) return '';
+    if (!open([k])) return '';
     const chips = its.map(x => `<span class="it">${esc(x.text)}${isMom ? `<button type="button" class="mwdel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.text)}">×</button>` : ''}</span>`).join('');
     const add = !isMom ? '' : mwAdding === k ? `<form class="addin" data-k="${k}"><input maxlength="120" required aria-label="${esc(label)}" autocomplete="off"><button class="btn">Add</button></form>` : `<button type="button" class="add" data-k="${k}">+ Add</button>`;
     return `<div><dt>${esc(label)}</dt><dd>${chips}${add}</dd></div>`;
   }).join('');
   const f = $('#mwList .addin input'); if (f) f.focus();
 }
+$('#mwMore').addEventListener('click', e => { const a = e.target.closest('.add'); if (!a) return; mwAdding = a.dataset.k; renderMomWeek(viewWk, S && viewWk === Math.min(Math.max(gest(S.due).w, 4), 40)); });
 $('#mwList').addEventListener('click', async e => {
   const a = e.target.closest('.add'); if (a) { mwAdding = a.dataset.k; renderMomWeek(viewWk, S && viewWk === Math.min(Math.max(gest(S.due).w, 4), 40)); return; }
   const d = e.target.closest('.mwdel'); if (!d) return;
   const { error } = await sb.from('mom_week').delete().eq('id', d.dataset.id);
   if (error) flash('Could not remove'); else reload();
 });
+// Walking away from an empty add box folds that category back into the row of buttons.
+$('#mwList').addEventListener('focusout', e => { const f = e.target.closest('.addin'); if (!f) return; setTimeout(() => { if (mwAdding && !f.contains(document.activeElement) && !f.querySelector('input').value.trim()) { mwAdding = null; renderMomWeek(viewWk, S && viewWk === Math.min(Math.max(gest(S.due).w, 4), 40)); } }, 200); });
+$('#mwList').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('.addin')) { e.stopPropagation(); e.target.value = ''; e.target.blur(); } });
 $('#mwList').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target.closest('.addin'), text = f.querySelector('input').value.trim(); if (!text) return;
