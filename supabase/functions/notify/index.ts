@@ -31,7 +31,7 @@ const an = (t: string) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
 const KIND: Record<string, string> = { update: 'Update', appt: 'Appointment', first: 'First!', craving: 'Craving' };
 
 type Member = { email: string; display_name: string | null; relation: string };
-type Prefs = { email: string; updates: boolean; photos: boolean; appts: boolean; weekly: boolean; email_weekly?: boolean; email_instant?: boolean };
+type Prefs = { email: string; updates: boolean; photos: boolean; appts: boolean; weekly: boolean; email_weekly?: boolean; email_instant?: boolean; email_daily?: boolean };
 
 function todayIn(tz: string, plusDays = 0): string {
   const d = new Date(Date.now() + plusDays * 864e5);
@@ -86,8 +86,11 @@ let prefsCache: Record<string, Prefs> = {};
 
 async function send(emails: string[], msg: { title: string; body: string; url: string; tag?: string }) {
   if (!emails.length) return 0;
-  const byEmail = emails.filter(e => prefsCache[e]?.email_instant === true);
+  const byEmail = emails.filter(e => prefsCache[e]?.email_instant === true && prefsCache[e]?.email_daily !== true);
   if (byEmail.length) await mail(byEmail, msg.title, shell(msg.title, `<p style="margin:0">${esc(msg.body)}</p>`));
+  // People who want one email a day: save it for tonight.
+  const daily = emails.filter(e => prefsCache[e]?.email_daily === true);
+  if (daily.length) await sb.from('email_queue').insert(daily.map(e => ({ email: e, title: msg.title, body: msg.body, url: msg.url })));
   const { data: subs } = await sb.from('push_subs').select('*').in('email', emails);
   let sent = 0;
   for (const s of subs ?? []) {
@@ -188,6 +191,20 @@ Deno.serve(async req => {
         sent += await digest(members, prefs, settings, w, food);
       }
     }
+  } else if (body.type === 'evening') {
+    // Tonight's email: everything each person was notified about today, in one message.
+    const { data: q } = await sb.from('email_queue').select('*').order('created_at');
+    const by: Record<string, any[]> = {};
+    (q ?? []).forEach((r: any) => (by[r.email] ||= []).push(r));
+    for (const [addr, rows] of Object.entries(by)) {
+      const ok = prefs[addr]?.email_daily === true
+        ? await mail([addr], rows.length === 1 ? `Today in Bump Crew: ${rows[0].title}` : `Today in Bump Crew: ${rows.length} updates`,
+            shell('Today in Bump Crew', rows.map(r => `<p style="margin:0 0 14px"><b>${esc(r.title)}</b><br>${esc(r.body)}</p>`).join('')))
+        : 1;
+      // Keep them for tomorrow if the email couldn't go out (e.g. no email key yet).
+      if (ok) { await sb.from('email_queue').delete().in('id', rows.map(r => r.id)); sent += ok; }
+    }
+    await sb.from('email_queue').delete().lt('created_at', new Date(Date.now() - 3 * 864e5).toISOString());
   }
   return new Response(JSON.stringify({ sent }), { headers: { 'content-type': 'application/json' } });
 });

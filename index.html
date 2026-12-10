@@ -304,6 +304,7 @@ main#app{position:relative;z-index:1;padding-bottom:calc(84px + env(safe-area-in
 .toggles label{display:flex;gap:12px;align-items:center;font-weight:400;font-size:16px;min-height:40px;margin:0;cursor:pointer}
 .toggles input{flex:none;width:22px;height:22px;min-height:0;accent-color:var(--rose)}
 .toggles input:disabled+span{color:var(--soft)}
+.toggles .emode{flex-wrap:wrap;gap:6px 12px;cursor:default}.toggles .emode select{width:auto;min-height:40px;padding:6px 36px 6px 12px;font-size:15px;background-position:right 12px center}
 a.nextup{color:inherit;text-decoration:none}
 .tlbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px}.wkpick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--soft)}.wkpick select{width:auto;min-width:96px}
 .firsts{margin-top:44px}.firsts h2{margin:0}.firstform{margin:14px 0}.firstform.addrow{grid-template-columns:minmax(0,1fr) 180px}.firstform .btn{grid-column:1/-1;justify-self:start;padding:0 28px}
@@ -647,7 +648,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
     </fieldset>
     <fieldset class="toggles" id="myEmail"><legend>Email</legend>
       <label><input type="checkbox" data-pref="email_weekly"><span>A weekly email when each new week starts</span></label>
-      <label><input type="checkbox" data-pref="email_instant"><span>Also email me each notification above</span></label>
+      <label class="emode"><span>Email me the notifications above</span><select id="emailMode" aria-label="Email me the notifications above"><option value="off">No thanks</option><option value="instant">Right away, one at a time</option><option value="daily">Once a day, in one evening email</option></select></label>
     </fieldset>
     <p style="margin:6px 0 0"><button type="button" class="link" id="pushTest">Send me a test notification</button></p>
     <fieldset class="toggles" id="famRules" hidden><legend>What family &amp; friends can get</legend>
@@ -693,7 +694,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 <section class="screen" id="scr-ideas" hidden>
 <header class="band pagehead"><div class="wrap" style="max-width:780px"><h1 class="ptitle">What's new &amp; ideas</h1></div></header>
 <div class="band" style="padding-top:8px"><div class="wrap" style="max-width:780px">
-  <section class="news" aria-labelledby="newsTitle"><h2 id="newsTitle">What's new</h2><p class="note" id="verLine" style="margin:-4px 0 12px"></p><ol class="newslist" id="newsList"></ol><button type="button" class="link" id="newsMore" hidden>See earlier updates</button></section>
+  <section class="news" aria-labelledby="newsTitle"><h2 id="newsTitle">What's new</h2><p class="note" id="verLine" style="margin:-4px 0 12px"></p><ol class="newslist" id="newsList"></ol><button type="button" class="pillbtn" id="newsMore" hidden style="margin-top:12px">See all updates</button></section>
   <h2 style="margin:36px 0 2px">Ideas</h2><p class="sub" id="ideaSub" style="margin-top:0">What would make this better? Wishes, fixes, fun ideas, anything.</p>
   <form class="card post" id="ideaForm">
     <div class="seg ideakinds" role="radiogroup" aria-label="What kind of idea"><button type="button" role="radio" data-k="wish" aria-checked="true">I'd love to see</button><button type="button" role="radio" data-k="better" aria-checked="false">Could be better</button><button type="button" role="radio" data-k="fun" aria-checked="false">Fun idea</button><button type="button" role="radio" data-k="broken" aria-checked="false">Something's off</button></div>

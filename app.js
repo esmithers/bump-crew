@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v23';
+const APP_VER = 'bump-crew-v24';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -867,11 +867,12 @@ function renderNews(){
   if (latest) $('#newsCardTitle').textContent = latest.title;
   const list = newsAll ? NEWS : NEWS.slice(0, 2);
   $('#newsList').innerHTML = list.map(n => `<li><time>${esc(fmt(pd(n.date), {month:'long', day:'numeric', year:'numeric'}))}</time><b>${esc(n.title)}</b><ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`).join('');
-  $('#newsMore').hidden = newsAll || NEWS.length <= 2;
+  $('#newsMore').hidden = NEWS.length <= 2;
+  $('#newsMore').textContent = newsAll ? 'Show just the latest' : `See all ${NEWS.length} updates`;
 }
 const markNewsSeen = () => { if (NEWS[0]) store.set(`bc:news:${me}`, NEWS[0].id); $('#newsBand').hidden = true; };
 $('#newsCardX').addEventListener('click', markNewsSeen);
-$('#newsMore').addEventListener('click', () => { newsAll = true; renderNews(); });
+$('#newsMore').addEventListener('click', () => { newsAll = !newsAll; renderNews(); if (!newsAll) $('#newsTitle').scrollIntoView({ block: 'start' }); });
 function renderIdeas(){
   renderNews();
   const admins = members.filter(m => m.role === 'admin' && m.email !== me).map(m => m.display_name || m.email.split('@')[0]);
@@ -1118,6 +1119,7 @@ async function currentSub(){ try { const reg = await navigator.serviceWorker.rea
 async function renderNotif(){
   const p = myPrefs || {};
   const DEF = { email_instant: false };
+  $('#emailMode').value = p.email_daily ? 'daily' : p.email_instant ? 'instant' : 'off';
   document.querySelectorAll('#myPrefs input, #myEmail input').forEach(c => { const v = p[c.dataset.pref]; c.checked = v === undefined || v === null ? DEF[c.dataset.pref] !== false : v !== false; });
   $('#famRules').hidden = !isAdmin();
   const state = $('#pushState'), on = $('#pushBtn'), off = $('#pushOff');
@@ -1166,6 +1168,13 @@ const prefChange = async e => {
 };
 $('#myPrefs').addEventListener('change', prefChange);
 $('#myEmail').addEventListener('change', prefChange);
+$('#emailMode').addEventListener('change', async e => {
+  const sel = e.target, was = myPrefs ? (myPrefs.email_daily ? 'daily' : myPrefs.email_instant ? 'instant' : 'off') : 'off';
+  if (viewMember()) { sel.value = was; flash("You're previewing, so nothing was saved."); return; }
+  const row = { email: me, ...(myPrefs || {}), email_instant: sel.value === 'instant', email_daily: sel.value === 'daily' };
+  const { error } = await sb.from('notif_prefs').upsert(row);
+  if (error) { flash('Could not save'); sel.value = was; } else { myPrefs = row; flash('Saved'); }
+});
 $('#famRules').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset.fam) return;
   const { error } = await sb.from('settings').update({ [c.dataset.fam]: c.checked }).eq('id', 1);
