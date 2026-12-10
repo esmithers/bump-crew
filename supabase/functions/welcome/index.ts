@@ -3,8 +3,9 @@
 // Uses Supabase's "Invite user" email template, sent through your SMTP settings.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const SITE = 'https://babylax.pages.dev';
-const cors = {
+const SITE = 'https://babylax.app';
+const ORIGINS = [SITE, 'https://babylax.pages.dev'];
+let cors: Record<string, string> = {
   'Access-Control-Allow-Origin': SITE,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -13,6 +14,8 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
+  const o = req.headers.get('Origin') || '';
+  cors = { ...cors, 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : SITE };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
 

@@ -1,3 +1,5 @@
+// The app lives at babylax.app. Older addresses forward there.
+if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
 {
 const DAY = 864e5, $ = s => document.querySelector(s);

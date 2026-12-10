@@ -5,10 +5,12 @@
 // Needs function secrets SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const SITE = 'https://babylax.pages.dev';
+const SITE = 'https://babylax.app';
+const ORIGINS = [SITE, 'https://babylax.pages.dev'];
 const SELF = `${Deno.env.get('SUPABASE_URL')}/functions/v1/spotify`;
 const ID = Deno.env.get('SPOTIFY_CLIENT_ID') || '', SECRET = Deno.env.get('SPOTIFY_CLIENT_SECRET') || '';
-const cors = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
+let cors: Record<string, string> = {
+  'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const basic = () => 'Basic ' + btoa(`${ID}:${SECRET}`);
@@ -30,6 +32,8 @@ async function token(refresh: string) {
 }
 
 Deno.serve(async (req) => {
+  const o = req.headers.get('Origin') || '';
+  cors = { ...cors, 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : SITE };
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const url = new URL(req.url);
 

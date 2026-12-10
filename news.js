@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-h', date: '2026-12-09', title: 'Our own address: babylax.app',
+    items: ['Bump Crew now lives at babylax.app. Old links forward there automatically.', 'Sign in once more with a code, and re-add it to your home screen from the new address.'] },
   { id: '2026-12-09-g', date: '2026-12-09', title: 'New address: babylax.pages.dev',
     items: ['Bump Crew moved to babylax.pages.dev. Everything you added came along. The old link still brings you here.', 'If you put it on your home screen, add it again from the new address.'] },
   { id: '2026-12-09-f', date: '2026-12-09', title: 'Add to the soundtrack',
