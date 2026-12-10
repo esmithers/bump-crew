@@ -302,6 +302,7 @@ function renderSoundtrack(g){
 }
 
 // ---------- Spotify playlist ----------
+let spotMsg = '';
 const inviteLive = () => !!(S && S.playlist_invite_url && S.playlist_invite_until && Date.parse(S.playlist_invite_until) > Date.now());
 function renderPlaylistInvite(){
   const has = !!(S && S.playlist_url), wrap = $('#plInvWrap'); wrap.hidden = !has; if (!has) return;
@@ -334,6 +335,7 @@ function renderSpotAdmin(){
   const box = $('#spotBox'); box.hidden = !isAdmin(); if (box.hidden) return;
   const on = !!(S && S.playlist_url);
   $('#spotOff').hidden = on; $('#spotOn').hidden = !on;
+  $('#spotMsg').textContent = spotMsg; $('#spotMsg').hidden = !spotMsg;
   if (!on) return;
   $('#spotOpen').href = S.playlist_url;
   $('#spotReqs').innerHTML = plReqs.length ? plReqs.map(r => `<li>${esc(who(r.email))}</li>`).join('') : '<li class="note" style="list-style:none;margin-left:-20px">Nobody right now.</li>';
@@ -358,7 +360,7 @@ $('#spotInvForm').addEventListener('submit', async e => {
 });
 (() => { const q = new URLSearchParams(location.search).get('spotify'); if (!q) return;
   history.replaceState(null, '', location.pathname + location.hash);
-  setTimeout(() => flash(q === 'connected' ? 'Spotify is connected. Your playlist is filling up.' : 'Spotify did not connect (' + q + '). Try again from the Crew tab.'), 1500);
+  spotMsg = q === 'connected' ? 'Spotify is connected. Your playlist is filling up.' : q === 'cancelled' ? 'Spotify was cancelled before connecting.' : q === 'failed' ? "Spotify didn't accept the app's secret. Check SPOTIFY_CLIENT_SECRET in Supabase, then try again." : 'Spotify did not connect (' + q + '). Try again.';
 })();
 
 function renderNextUp(){
