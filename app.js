@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v22';
+const APP_VER = 'bump-crew-v23';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -697,7 +697,7 @@ function route(){
   const t = curTab();
   TABS.forEach(k => { $('#scr-' + k).hidden = k !== t; });
   document.querySelectorAll('#tabbar a').forEach(a => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (t !== lastTab) { scrollTo(0, 0); lastTab = t; }
+  if (t !== lastTab) { toTop(); lastTab = t; }
   if (t === 'updates') { store.set(`bc:seen:${me}`, String(Date.now())); renderUnread(); }
   if (t === 'photos' && S) renderTimeline();
   if (t === 'home') drawForest();
@@ -705,6 +705,17 @@ function route(){
   if (t === 'ideas') { store.set(`bc:ideas:${me}`, String(Date.now())); markNewsSeen(); renderIdeas(); }
 }
 addEventListener('hashchange', route);
+// Every nav tap lands at the top of that page, including tapping the page you're already on.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function toTop(smooth){
+  const go = () => window.scrollTo({ top: 0, left: 0, behavior: smooth ? 'smooth' : 'instant' });
+  go(); requestAnimationFrame(go); setTimeout(go, 60);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const t = a.getAttribute('href').slice(1);
+  if (TABS.includes(t) && t === curTab()) { e.preventDefault(); toTop(true); }
+});
 
 // Unread dot on Updates: posts by other people since you last opened it.
 const stamp = x => { const n = Date.parse(x); return isNaN(n) ? Number(x) || 0 : n; };
@@ -1106,7 +1117,8 @@ async function vapidKey(){
 async function currentSub(){ try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
 async function renderNotif(){
   const p = myPrefs || {};
-  $('#myPrefs').querySelectorAll('input').forEach(c => { c.checked = p[c.dataset.pref] !== false; });
+  const DEF = { email_instant: false };
+  document.querySelectorAll('#myPrefs input, #myEmail input').forEach(c => { const v = p[c.dataset.pref]; c.checked = v === undefined || v === null ? DEF[c.dataset.pref] !== false : v !== false; });
   $('#famRules').hidden = !isAdmin();
   const state = $('#pushState'), on = $('#pushBtn'), off = $('#pushOff');
   on.hidden = off.hidden = true;
@@ -1136,12 +1148,24 @@ $('#pushOff').addEventListener('click', async () => {
   if (sub) { await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
   flash('Notifications off on this phone'); renderNotif();
 });
-$('#myPrefs').addEventListener('change', async e => {
+$('#pushTest').addEventListener('click', async () => {
+  if (viewMember()) { flash("You're previewing, so nothing was sent."); return; }
+  const b = $('#pushTest'); b.disabled = true; b.textContent = 'Sending…';
+  try {
+    const { data } = await sb.functions.invoke('notify', { body: { type: 'test' } });
+    flash(data && data.sent ? 'Test sent. It should pop up in a few seconds.' : 'No notification-enabled devices yet. Turn notifications on above first.');
+  } catch (e) { flash('Could not send a test'); }
+  b.disabled = false; b.textContent = 'Send me a test notification';
+});
+const prefChange = async e => {
   const c = e.target; if (!c.dataset.pref) return;
+  if (viewMember()) { c.checked = !c.checked; flash("You're previewing, so nothing was saved."); return; }
   const row = { email: me, ...(myPrefs || {}), [c.dataset.pref]: c.checked };
   const { error } = await sb.from('notif_prefs').upsert(row);
   if (error) { flash('Could not save'); c.checked = !c.checked; } else { myPrefs = row; flash('Saved'); }
-});
+};
+$('#myPrefs').addEventListener('change', prefChange);
+$('#myEmail').addEventListener('change', prefChange);
 $('#famRules').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset.fam) return;
   const { error } = await sb.from('settings').update({ [c.dataset.fam]: c.checked }).eq('id', 1);

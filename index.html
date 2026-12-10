@@ -645,6 +645,11 @@ body:has(#scr-music:not([hidden])){background:#262a26}
       <label><input type="checkbox" data-pref="appts"><span>Appointment reminders, the day before</span></label>
       <label><input type="checkbox" data-pref="weekly"><span>A new week starting</span></label>
     </fieldset>
+    <fieldset class="toggles" id="myEmail"><legend>Email</legend>
+      <label><input type="checkbox" data-pref="email_weekly"><span>A weekly email when each new week starts</span></label>
+      <label><input type="checkbox" data-pref="email_instant"><span>Also email me each notification above</span></label>
+    </fieldset>
+    <p style="margin:6px 0 0"><button type="button" class="link" id="pushTest">Send me a test notification</button></p>
     <fieldset class="toggles" id="famRules" hidden><legend>What family &amp; friends can get</legend>
       <p class="note" style="margin:0 0 6px">Admins only.</p>
       <label><input type="checkbox" data-fam="fam_photos"><span>Bump photo alerts</span></label>

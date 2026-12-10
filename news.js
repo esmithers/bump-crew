@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-l', date: '2026-12-09', title: 'Email updates',
+    items: ['A weekly email arrives the morning each new week starts, with the size, the week\u2019s updates, photos and firsts.', 'Prefer email to phone alerts? In the Crew tab, turn on "Also email me each notification."', 'Tapping a tab now always takes you to the top of that page, even the one you\u2019re on.'] },
   { id: '2026-12-09-k', date: '2026-12-09', title: 'Private notes (thanks, Max!)',
     items: ['When you post an update or appointment, pick who sees it: everyone, everyone without a notification, just Laura & Max, or just you. "Just you" posts are private notes and reminders nobody else can see.'] },
   { id: '2026-12-09-j', date: '2026-12-09', title: 'Notifications are here',
