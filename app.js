@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v25';
+const APP_VER = 'bump-crew-v26';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -59,6 +59,8 @@ const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 // the database still answers as you, so nobody's private things are shown.
 let viewAs = null; try { viewAs = sessionStorage.getItem('bc-viewas') || null; } catch (e) {}
 const realAdmin = () => role === 'admin';
+// For tour.js: who's signed in and what they can see.
+window.BUMP_CTX = () => ({ me, mom: S && S.mom, partner: S && S.partner, nick: S && S.nick, rel: myRel(), admin: isAdmin(), viewing: !!viewMember() });
 const PERSONAS = { '__crew': { email: '__crew', role: 'member', relation: 'crew', display_name: 'Crew member' }, '__crewadmin': { email: '__crewadmin', role: 'admin', relation: 'crew', display_name: 'Crew member (admin)' } };
 const viewMember = () => (realAdmin() && viewAs && (PERSONAS[viewAs] || members.find(m => m.email === viewAs))) || null;
 const isAdmin = () => { const v = viewMember(); return v ? v.role === 'admin' : realAdmin(); };
@@ -114,7 +116,7 @@ function render(){
   $('#waiting').hidden = has || isAdmin();
   ['#hero','#weekSec','#musicSec','#wbw','#mileCard','#planSec','#sysCard','#crewSec'].forEach(s => $(s).hidden = !has);
   $('#badges').hidden = !has; $('#greet').hidden = !has;
-  renderCouple(); renderLists(); renderIdeas(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
+  renderCouple(); renderLists(); renderIdeas(); renderFeed(); renderNotif(); renderUnread(); drawForest(); if (has) { renderBorn(); renderLetters(); renderNotes(); renderReveal(); } renderFirsts(); if (curTab() === 'photos') renderTimeline();
   $('#detailsBox').hidden = !(has && isAdmin());
   $('#inviteForm').hidden = !isAdmin();
   $('#meEmail').textContent = me;
@@ -858,12 +860,50 @@ const IDEA_ST = { new: 'Open', planned: 'Planned', done: 'Done', notnow: 'Not no
 let ideaKind = 'wish', ideaFilter = 'open';
 const NEWS = window.BUMP_NEWS || [];
 let newsAll = false;
+// ---------- Crew feed: what everyone's been up to ----------
+// Built from what this person can already see (the database only sends them what they're allowed to see).
+let feedAll = false, feedPrev = null;
+const feedKey = () => `bc:feed:${me}`;
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'now'; if (m < 60) return m + 'm'; const h = Math.round(m / 60); if (h < 24) return h + 'h'; const d = Math.round(h / 24); return d < 7 ? d + 'd' : fmt(new Date(t)); };
+function feedItems(){
+  const mom = (S && S.mom) || 'Mom', out = [];
+  const add = (t, icon, html, quote, href, e) => { const n = stamp(t); if (n) out.push({ t: n, icon, html, quote, href, mine: e === me }); };
+  const by = e => `<b>${esc(who(e))}</b>`;
+  posts.forEach(p => add(p.created_at, p.kind === 'appt' ? '📅' : p.kind === 'first' ? '⭐' : '💬', `${by(p.author_email)} posted ${p.kind === 'appt' ? 'an appointment' : p.kind === 'first' ? 'a first' : 'an update'}${p.visibility === 'me' ? ' (just you)' : p.visibility === 'parents' ? ' (just the parents)' : ''}`, p.text, '#updates', p.author_email));
+  photos.forEach(p => add(p.created_at, '📷', `${by(p.author_email)} added a week ${p.week} photo`, '', '#photos', p.author_email));
+  firsts.forEach(f => add(f.created_at, '⭐', `${by(f.email)} added a first`, f.title, '#photos', f.email));
+  momWeek.forEach(m => { const k = (MW_KINDS.find(x => x[0] === m.kind) || [, m.kind])[1]; add(m.created_at, '🍓', `${m.email === me ? 'You' : esc(mom)} added to this week: ${esc(k)}`, m.text, '#home', m.email); });
+  picks.forEach(p => add(p.created_at, p.kind === 'book' ? '📚' : '🎵', `${by(p.email)} added a ${p.kind === 'book' ? 'book' : 'song'}`, p.kind === 'book' ? p.title : `${p.title} · ${p.artist}`, p.kind === 'book' ? '#lists' : '#music', p.email));
+  nameIdeas.forEach(n => add(n.created_at, '✏️', `${by(n.email)} suggested a name`, '', '#lists', n.email));
+  guesses.forEach(g => add(g.updated_at, '🎲', `${by(g.email)} entered the baby pool`, '', '#lists', g.email));
+  ideas.filter(i => !i.private).forEach(i => add(i.created_at, '💡', `${by(i.email)} shared an idea`, i.body, '#ideas', i.email));
+  members.forEach(m => m.added_at && add(m.added_at, '👋', `${by(m.email)} joined the crew`, '', '#crew', m.email));
+  const n = NEWS[0]; if (n) add(n.date + 'T12:00:00', '✨', `Bump Crew got an update: ${esc(n.title)}`, '', '#ideas');
+  return out.sort((a, b) => b.t - a.t);
+}
+function renderFeed(){
+  if (feedPrev === null) feedPrev = Number(store.get(feedKey()) || 0);
+  const all = feedItems(), fresh = x => feedPrev && x.t > feedPrev && !x.mine;
+  const nNew = all.filter(fresh).length;
+  $('#feedBand').hidden = !all.length;
+  $('#feedTitle').innerHTML = nNew ? `Since you were here<span class="feedn">${nNew} new</span>` : 'Latest from the crew';
+  const list = feedAll ? all.slice(0, 50) : all.slice(0, Math.max(4, Math.min(nNew, 8)));
+  $('#feedList').innerHTML = list.map(x => `<li${fresh(x) ? ' class="new"' : ''}><a href="${x.href}"><span class="fi" aria-hidden="true">${x.icon}</span><span class="ft">${x.html}${x.quote ? `<span class="fq">${esc(x.quote)}</span>` : ''}</span><time>${esc(ago(x.t))}</time></a></li>`).join('');
+  $('#feedMore').hidden = all.length <= list.length && !feedAll;
+  $('#feedMore').textContent = feedAll ? 'Show less' : 'See more';
+  $('#feedSeen').hidden = !nNew;
+  // Anything you've now seen won't count as new next time you open the app.
+  if (all.length && !viewMember()) store.set(feedKey(), String(Math.max(Date.now(), all[0].t)));
+}
+$('#feedMore').addEventListener('click', () => { feedAll = !feedAll; renderFeed(); });
+$('#feedSeen').addEventListener('click', () => { feedPrev = Date.now(); renderFeed(); });
+
 function renderNews(){
   const seen = store.get(`bc:news:${me}`), latest = NEWS[0];
   const fresh = !!latest && seen !== latest.id;
   // Someone brand new doesn't need a "what's new" card: mark it seen the first time.
   if (latest && seen === null) store.set(`bc:news:${me}`, latest.id);
-  $('#newsBand').hidden = !fresh || seen === null || curTab() === 'ideas';
+  $('#newsBand').hidden = true;
   if (latest) $('#newsCardTitle').textContent = latest.title;
   const list = newsAll ? NEWS : NEWS.slice(0, 2);
   $('#newsList').innerHTML = list.map(n => `<li><time>${esc(fmt(pd(n.date), {month:'long', day:'numeric', year:'numeric'}))}</time><b>${esc(n.title)}</b><ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></li>`).join('');

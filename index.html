@@ -338,6 +338,11 @@ a.nextup{color:inherit;text-decoration:none}
 .viewbar button{border:0;border-radius:999px;background:var(--sun);color:#262a26;font:inherit;font-weight:800;padding:8px 14px;cursor:pointer;white-space:nowrap}
 @media(min-width:900px){.viewbar{bottom:20px}}
 .news h2{margin:0 0 10px}.newslist{list-style:none;margin:0;padding:0;display:grid;gap:12px}.newslist li{background:var(--card);border-radius:18px;padding:14px 18px}.newslist time{font-size:13px;font-weight:700;color:var(--soft)}.newslist b{display:block;font-family:var(--serif);font-weight:400;font-size:21px;margin:2px 0 6px}.newslist ul{margin:0;padding-left:20px}.newslist li li{background:none;padding:0;margin:3px 0}
+.feedband{padding-top:14px;padding-bottom:0;background:var(--card)}.feed{background:var(--bg,#fff);border-radius:18px;padding:14px 18px 10px}.feedhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.feed h2{margin:0 0 6px;font-size:21px}#feedSeen{white-space:nowrap;font-size:14px}.feedn{display:inline-block;vertical-align:middle;margin-left:8px;font:700 12.5px/1 var(--sans,inherit);background:var(--rose);color:#fff;border-radius:999px;padding:4px 9px}
+.feedlist{list-style:none;margin:0;padding:0}.feedlist li a{display:grid;grid-template-columns:30px 1fr auto;gap:2px 10px;align-items:start;padding:9px 0;color:inherit;text-decoration:none;border-top:1px solid rgba(0,0,0,.06)}.feedlist li:first-child a{border-top:0}
+.feedlist .fi{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--lilac);font-size:15px}.feedlist .ft{line-height:1.35}.feedlist .ft b{font-weight:700}.feedlist .fq{display:block;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.feedlist time{font-size:13px;color:var(--soft);white-space:nowrap}
+.feedlist li.new .fi{background:var(--rose);color:#fff}.feedlist li.new time{color:var(--rose);font-weight:700}
+#feedMore{margin:4px 0 4px}
 .newsband{padding-top:14px;padding-bottom:0;background:var(--card)}.newscard{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:var(--lilac);border-radius:18px;padding:14px 18px}.newscard .nk{display:block;font-size:12.5px;font-weight:800;color:var(--rose);letter-spacing:.03em}.newscard b{font-size:17px}.newscard .na{display:flex;gap:14px;align-items:center}.newscard .btn{text-decoration:none;display:inline-flex;align-items:center}
 .greet a{color:var(--rose);font-weight:700}
 .updbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:60;display:flex;gap:12px;align-items:center;max-width:calc(100% - 24px);background:var(--rose);color:#fff;border-radius:999px;padding:8px 8px 8px 18px;font-size:14px;font-weight:700;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);white-space:nowrap}
@@ -410,6 +415,11 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 <div class="updbar" id="updBar" hidden role="status"><span>A new version is ready.</span><button type="button" id="updGo">Update</button></div>
 <main id="app" hidden>
 <section class="screen" id="scr-home">
+<div class="band feedband" id="feedBand" hidden><div class="wrap"><section class="feed" aria-labelledby="feedTitle">
+  <div class="feedhd"><h2 id="feedTitle">Since you were here</h2><button type="button" class="link" id="feedSeen" hidden>Mark all seen</button></div>
+  <ol class="feedlist" id="feedList"></ol>
+  <button type="button" class="link" id="feedMore" hidden>See more</button>
+</section></div></div>
 <div class="band newsband" id="newsBand" hidden><div class="wrap"><div class="newscard"><div><span class="nk">New in Bump Crew</span><b id="newsCardTitle"></b></div><div class="na"><a href="#ideas" class="btn" id="newsCardGo">See what's new</a><button type="button" class="link" id="newsCardX">Dismiss</button></div></div></div></div>
 <div class="band revealband" id="revealBand" hidden><div class="wrap"><button type="button" class="revealcard" id="revealCard"><span class="seal" aria-hidden="true"></span><span class="rk" id="revealKicker"></span><span class="rt" id="revealText"></span><span class="rh" id="revealHint">Tap to open</span></button></div></div>
 <div class="band bornband" id="bornBand" hidden><div class="wrap">
@@ -685,6 +695,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
     </form>
   </details>
   <div class="card" id="installBox" hidden><b>Put it on your home screen</b><p class="note" style="margin:6px 0 0" id="installHow"></p><p style="margin:10px 0 0"><button class="btn" id="installBtn" hidden>Install app</button></p></div>
+  <p style="margin:0 0 12px"><button type="button" class="btn ghost" id="tourBtn">Take the tour</button></p>
   <p class="note" style="margin:0">Signed in as <b id="meEmail"></b>. <button class="link" id="signOut">Sign out</button></p>
 </div></div>
 </section>
@@ -712,6 +723,7 @@ body:has(#scr-music:not([hidden])){background:#262a26}
 <script src="news.js"></script>
 <script src="dev.js"></script>
 <script src="chi.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
