@@ -3,7 +3,7 @@
 // Uses Supabase's "Invite user" email template, sent through your SMTP settings.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const SITE = 'https://babylax.netlify.app';
+const SITE = 'https://babylax.pages.dev';
 const cors = {
   'Access-Control-Allow-Origin': SITE,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

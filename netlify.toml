@@ -1,13 +1,9 @@
+# Bump Crew moved to Cloudflare. This old address sends everyone to the new one.
 [build]
   publish = "."
 
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Robots-Tag = "noindex"
-    Referrer-Policy = "same-origin"
+[[redirects]]
+  from = "/*"
+  to = "https://babylax.pages.dev/:splat"
+  status = 301
+  force = true

@@ -5,7 +5,7 @@
 // Needs function secrets SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const SITE = 'https://babylax.netlify.app';
+const SITE = 'https://babylax.pages.dev';
 const SELF = `${Deno.env.get('SUPABASE_URL')}/functions/v1/spotify`;
 const ID = Deno.env.get('SPOTIFY_CLIENT_ID') || '', SECRET = Deno.env.get('SPOTIFY_CLIENT_SECRET') || '';
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
