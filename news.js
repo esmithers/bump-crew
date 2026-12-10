@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-s', date: '2026-12-09', title: 'No more doubles',
+    items: ['Adding a song or book that\u2019s already on the list? Bump Crew tells you where it already is instead of adding it twice. Any doubles already in the soundtrack now show up just once.'] },
   { id: '2026-12-09-r', date: '2026-12-09', title: 'Hear back on your ideas',
     items: ['When an idea you shared is planned or done, you\u2019ll get a note on your phone. Prefer email, or neither? Change it in the Crew tab under Notifications.'] },
   { id: '2026-12-09-q', date: '2026-12-09', title: 'Name ideas just for the two of you (thanks, Max!)',

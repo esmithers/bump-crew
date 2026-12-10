@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v29';
+const APP_VER = 'bump-crew-v30';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -299,6 +299,7 @@ function renderBadges(g){
 function renderSoundtrack(g){
   const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
   for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w && p.kind !== 'book').forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email), id: p.id, own: p.email === me || isAdmin()}])); }
+  { const seen = new Set(); for (let i = 0; i < list.length; i++) { const k = normT(list[i][1].t); if (seen.has(k) && list.slice(0, i).some(([, y]) => normT(y.t) === k && sameArtist(y.a, list[i][1].a))) { list.splice(i, 1); i--; } else seen.add(k); } }
   $('#tracks').innerHTML = [...list].reverse().map(([w, x]) => `<li>${x.own ? `<button type="button" class="rmtrack" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button>` : ''}<a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
   const row = ([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`;
   const now = list.filter(([w]) => w === last);
@@ -619,9 +620,32 @@ $('#photoBox').addEventListener('click', async e => {
   const { error } = await sb.from('photos').delete().eq('id', b.dataset.id);
   if (error) flash('Could not remove'); else reload();
 });
+// ---------- Duplicate check for songs and books ----------
+// "Here Comes the Sun (Remastered)" by "The Beatles" matches "here comes the sun" by "beatles".
+const normT = x => String(x || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s+(feat|ft)\.?\s.*$/, '').replace(/^the\s+/, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const sameArtist = (a, b) => { a = normT(a); b = normT(b); return !a || !b || a === b || a.includes(b) || b.includes(a); };
+// Returns where the song or book already is, or null.
+function findDup(kind, title, artist){
+  const t = normT(title), book = kind === 'book', hit = [];
+  const look = (w, x, label) => { if (x && normT(x.t) === t && sameArtist(x.a, artist)) hit.push({ w, t: x.t, label }); };
+  for (let w = 1; w <= 45; w++) {
+    if (book) look(w, FUN.books[w], 'the weekly book');
+    else { look(w, FUN.songs[w], 'the weekly song'); look(w, FUN.songs[w] && FUN.songs[w].bonus, 'the weekly song'); look(w, FUN.becky && FUN.becky[w], FUN.auntieLabel || "Auntie's pick"); }
+  }
+  picks.filter(p => (p.kind === 'book') === book).forEach(p => { if (normT(p.title) === t && sameArtist(p.artist, artist)) hit.push({ w: p.week, t: p.title, label: who(p.email) === 'You' ? 'your pick' : who(p.email) + "'s pick" }); });
+  return hit[0] || null;
+}
+const dupMsg = d => `Already on the list: “${d.t}”, week ${d.w} (${d.label}).`;
+// A message under a form, where the person is looking (flash only shows on Home).
+function formMsg(form, m){
+  let el = form.nextElementSibling;
+  if (!el || !el.classList.contains('formmsg')) { el = document.createElement('p'); el.className = 'note formmsg'; el.setAttribute('role', 'status'); el.style.margin = '8px 0 0'; form.after(el); }
+  el.textContent = m; clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ''; }, 6000);
+}
 $('#trackForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!S) return;
   const title = $('#tr-title').value.trim(), artist = $('#tr-artist').value.trim(); if (!title || !artist) return;
+  const dup = findDup('track', title, artist); if (dup) { formMsg(e.target, dupMsg(dup)); return; }
   const week = Math.min(Math.max(curWeek(gest(S.due)), 4), 42);
   const { error } = await sb.from('song_picks').insert({ week, title, artist, kind: 'track' });
   if (error) { flash('Could not add that song'); return; }
@@ -640,6 +664,7 @@ document.querySelectorAll('.pkkind button').forEach(b => b.addEventListener('cli
 $('#pickForm').addEventListener('submit', async e => {
   e.preventDefault(); const title = $('#pk-title').value.trim(), artist = $('#pk-artist').value.trim(), week = Number($('#pickForm').dataset.week);
   if (!title || !artist || !week) return;
+  const dup = findDup(pickKind, title, artist); if (dup) { formMsg(e.target, dupMsg(dup)); return; }
   const { error } = await sb.from('song_picks').insert({ week, title, artist, kind: pickKind });
   if (error) flash('Could not add that'); else { $('#pk-title').value = ''; $('#pk-artist').value = ''; $('.addpick').open = false; flash('Added to week ' + week); reload(); }
 });
