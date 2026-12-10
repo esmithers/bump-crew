@@ -314,6 +314,18 @@ a.nextup{color:inherit;text-decoration:none}
 .revealcard .seal{width:46px;height:46px;border-radius:50%;background:var(--rose);box-shadow:inset 0 0 0 4px rgba(255,255,255,.18)}.revealcard .rk{font-weight:700;color:var(--soft);font-size:14px}.revealcard .rt{font-family:var(--serif);font-size:clamp(30px,6vw,46px);line-height:1.1;text-align:center}.revealcard .rh{font-size:13px;font-weight:700;color:var(--rose)}
 .revealcard:not(.open) .rt{display:none}.revealcard.open .seal,.revealcard.open .rh{display:none}.revealcard.open{cursor:default}
 @media(max-width:600px){.firstform.addrow{grid-template-columns:minmax(0,1fr)}}
+.momwk .mwhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin-bottom:8px}.momwk h3{margin:0}.momwk .mwhead .note{margin:0}
+.mwlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0}
+.mwlist>div{background:var(--lilac);border-radius:14px;padding:10px 12px}.mwlist dt{font-size:12.5px;font-weight:800;color:var(--soft);letter-spacing:.02em}
+.mwlist dd{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:6px}.mwlist .it{display:inline-flex;align-items:center;gap:4px;background:var(--card);border-radius:999px;padding:3px 10px;font-weight:700;font-size:14.5px}
+.mwlist .it button{border:0;background:none;color:var(--soft);font-size:15px;line-height:1;padding:0 0 0 2px;cursor:pointer}.mwlist .add{border:1.5px dashed var(--line);background:none;border-radius:999px;padding:2px 10px;font:inherit;font-size:14px;font-weight:700;color:var(--rose);cursor:pointer}
+.mwlist .addin{display:flex;gap:6px;width:100%}.mwlist .addin input{min-height:36px;padding:4px 10px;font-size:15px}.mwlist .addin button{min-height:36px;padding:0 12px}
+.mwlist .none{color:var(--soft);font-size:14px}
+.jlist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}.jlist li{background:var(--card);border-radius:18px;padding:16px 18px}
+.jlist .jm{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;color:var(--soft);font-weight:700}.jlist .jb{margin:8px 0 0;font-family:var(--serif);font-size:18px;line-height:1.5;white-space:pre-wrap}
+.jlist .tag{font-size:11.5px}.jlist .empty{background:none;padding:0;color:var(--soft)}
+@media(min-width:900px){#weekSec .cols:has(.momwk:not([hidden])){grid-template-areas:"mom mom" "sup pet" "num chi"}#weekSec .momwk{grid-area:mom}}
+@media(max-width:899px){#weekSec .momwk{grid-column:1/-1}}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
 #scr-lists .pagehead .wrap{max-width:860px}
@@ -414,6 +426,7 @@ a.nextup{color:inherit;text-decoration:none}
   <div class="weekhead"><div><h2 id="phaseTitle">This week</h2><p class="sub" style="margin:0" id="phaseFeel"></p></div>
   <div class="stepper"><button id="prev" aria-label="Previous week">‹</button><output id="wkLabel"></output><button id="next" aria-label="Next week">›</button></div></div>
   <div class="cols">
+    <div class="card momwk" id="momWk" hidden><div class="mwhead"><h3 id="mwTitle">This week, Laura's…</h3><p class="note" id="mwNote"></p></div><dl class="mwlist" id="mwList"></dl></div>
     <div class="card support"><h3 id="supTitle">How can I support her this week?</h3>
       <div class="tabs" role="tablist" aria-label="Whose ideas"><button role="tab" id="tabPartner" data-for="partner"></button><button role="tab" id="tabCrew" data-for="crew">Family &amp; friends</button></div>
       <ul class="help" id="help"></ul>
@@ -502,6 +515,15 @@ a.nextup{color:inherit;text-decoration:none}
     </div>
   </form>
   <ul class="feed" id="feed"></ul>
+</div></section>
+<section class="band" id="journalSec" hidden><div class="wrap" style="max-width:780px">
+  <h2 style="margin:0">Journal</h2><p class="sub" id="jSub"></p>
+  <form class="card post" id="jForm" hidden>
+    <label for="j-body" class="note" style="font-weight:600" id="jPrompt">How are you feeling about all of it today?</label>
+    <textarea id="j-body" required maxlength="5000" rows="5"></textarea>
+    <div class="row3"><div><label for="j-day">Date</label><input id="j-day" type="date" required></div><div><label for="j-share">Who can read it</label><select id="j-share"><option value="me">Just me</option><option value="parents" id="j-share-parents">The two of us</option><option value="crew">The whole crew</option></select></div><button class="btn">Save</button></div>
+  </form>
+  <ul class="jlist" id="jList"></ul>
 </div></section>
 <section class="band" id="planSec" hidden><div class="wrap" style="max-width:780px">
   <div><h2>Coming up</h2><ul class="miles" id="upcoming"></ul></div>

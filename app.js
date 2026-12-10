@@ -48,7 +48,7 @@ const M=[[8,'First prenatal visit (often 8 to 10 weeks)'],[11,'First-trimester s
 const KIND = {update:'Update', appt:'Appointment', first:'First!', craving:'Craving'};
 
 // ---------- State ----------
-let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
+let sb = null, me = '', role = null, supFor = null, reactions = [], photos = [], photoUrls = {}, nameIdeas = [], votes = [], todos = [], myPrefs = null, picks = [], letters = [], envelopes = [], notes = [], firsts = [], momWeek = [], journal = [], S = null, posts = [], guesses = [], members = [], viewWk = null, booted = false, channel = null;
 const names = () => Object.fromEntries(members.map(m => [m.email, m.display_name]));
 const who = e => e === me ? 'You' : (names()[e] || String(e).split('@')[0]);
 const isAdmin = () => role === 'admin';
@@ -125,7 +125,7 @@ function render(){
   if (viewWk === null) viewWk = sw;
   if (statWk === null) statWk = sw;
   renderStat(g);
-  renderWeek(g); renderMiles(g); renderFeed(); renderGuesses(); renderFun(g);
+  renderWeek(g); renderMiles(g); renderFeed(); renderJournal(); renderGuesses(); renderFun(g);
 }
 
 // ---------- Stats ----------
@@ -173,7 +173,7 @@ function renderWeek(g){
   $('#wkLabel').textContent = 'Week ' + w;
   $('#phaseTitle').textContent = (isNow ? 'This week: ' : 'Week ' + w + ': ') + p[2];
   $('#phaseFeel').textContent = 'How she may be feeling: ' + p[3];
-  renderSupport(w, p, isNow); renderNumber(w, g); renderPhoto(w, isNow); renderPets(w);
+  renderMomWeek(w, isNow); renderSupport(w, p, isNow); renderNumber(w, g); renderPhoto(w, isNow); renderPets(w);
   $('#todayBtn').hidden = isNow; $('#prev').disabled = w <= 4; $('#next').disabled = w >= 40;
 }
 
@@ -390,7 +390,7 @@ function fillEdit(){ if (!S) return; $('#e-mom').value = S.mom || ''; $('#e-part
 // ---------- Data ----------
 async function loadAll(){
   if (!sb || !me) return;
-  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs] = await Promise.all([
+  const [r, s, p, g, m, rx, ph, nm, nv, td, np, sp, lt, le, nt, fs, mw, jr] = await Promise.all([
     sb.rpc('my_role'),
     sb.from('settings').select('*').eq('id', 1).maybeSingle(),
     sb.from('posts').select('*').order('date', {ascending:false}).limit(500),
@@ -407,13 +407,15 @@ async function loadAll(){
     sb.rpc('letter_envelopes'),
     sb.from('notes').select('*').order('week', {ascending:true}),
     sb.from('firsts').select('*').order('happened_on', {ascending:true}),
+    sb.from('mom_week').select('*').order('created_at', {ascending:true}),
+    sb.from('journal').select('*').order('day', {ascending:false}).order('created_at', {ascending:false}).limit(300),
   ]);
   if (r.error) { flash('Could not connect. Check your internet.'); return; }
   role = r.data || null;
   if (!role) { $('#deniedEmail').textContent = me; show('#denied'); stopLive(); return; }
   show('#app');
   const prevDue = S && S.due;
-  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || [];
+  S = s.data || null; posts = p.data || []; guesses = g.data || []; members = m.data || []; reactions = rx.data || []; photos = ph.data || []; nameIdeas = nm.data || []; votes = nv.data || []; todos = td.data || []; myPrefs = np.data || null; picks = sp.data || []; letters = lt.data || []; envelopes = le.data || []; notes = nt.data || []; firsts = fs.data || []; momWeek = mw.data || []; journal = jr.data || [];
   if (S && S.due !== prevDue) { viewWk = null; fillEdit(); }
   else if (S && !$('#detailsBox').open) fillEdit();
   $('#famRules').querySelectorAll('input').forEach(c => { c.checked = !S || S[c.dataset.fam] !== false; });
@@ -425,7 +427,7 @@ const reload = () => { clearTimeout(loadT); loadT = setTimeout(loadAll, 250); };
 function startLive(){
   stopLive();
   channel = sb.channel('crew');
-  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
+  ['posts','guesses','settings','members','reactions','photos','names','name_votes','todos','song_picks','letters','notes','firsts','mom_week','journal'].forEach(t => channel.on('postgres_changes', {event:'*', schema:'public', table:t}, reload));
   channel.subscribe();
 }
 function stopLive(){ if (channel) { sb.removeChannel(channel); channel = null; } }
@@ -709,6 +711,73 @@ $('#timeline').addEventListener('click', e => {
 const closeLb = () => { $('#lightbox').hidden = true; $('#lbImg').removeAttribute('src'); };
 $('#lbClose').addEventListener('click', closeLb);
 $('#lightbox').addEventListener('click', e => { if (e.target === $('#lightbox')) closeLb(); });
+
+// ---------- Mom's week: cravings, can't-stands and the rest ----------
+const MW_KINDS = [['craving','Craving'],['cant',"Can't stand"],['symptom','Symptom of the week'],['mood','Mood'],['loving','Loving'],['sleep','Sleep report'],['weird','Weirdest moment']];
+let mwAdding = null;
+function renderMomWeek(w, isNow){
+  const card = $('#momWk'), isMom = myRel() === 'mom', items = momWeek.filter(x => x.week === w), mom = (S && S.mom) || 'Mom';
+  card.hidden = !isMom && !items.length; if (card.hidden) return;
+  $('#mwTitle').textContent = isMom ? (isNow ? "This week, you're…" : 'Week ' + w + ", you were…") : (isNow ? 'This week, ' + mom + "'s…" : 'Week ' + w + ', ' + mom + ' was…');
+  $('#mwNote').textContent = isMom ? 'Only you can add to this. Everyone sees it.' : '';
+  $('#mwList').innerHTML = MW_KINDS.map(([k, label]) => {
+    const its = items.filter(x => x.kind === k);
+    if (!isMom && !its.length) return '';
+    const chips = its.map(x => `<span class="it">${esc(x.text)}${isMom ? `<button type="button" class="mwdel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.text)}">×</button>` : ''}</span>`).join('');
+    const add = !isMom ? '' : mwAdding === k ? `<form class="addin" data-k="${k}"><input maxlength="120" required aria-label="${esc(label)}" autocomplete="off"><button class="btn">Add</button></form>` : `<button type="button" class="add" data-k="${k}">+ Add</button>`;
+    return `<div><dt>${esc(label)}</dt><dd>${chips}${add}</dd></div>`;
+  }).join('');
+  const f = $('#mwList .addin input'); if (f) f.focus();
+}
+$('#mwList').addEventListener('click', async e => {
+  const a = e.target.closest('.add'); if (a) { mwAdding = a.dataset.k; renderMomWeek(viewWk, S && viewWk === Math.min(Math.max(gest(S.due).w, 4), 40)); return; }
+  const d = e.target.closest('.mwdel'); if (!d) return;
+  const { error } = await sb.from('mom_week').delete().eq('id', d.dataset.id);
+  if (error) flash('Could not remove'); else reload();
+});
+$('#mwList').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.closest('.addin'), text = f.querySelector('input').value.trim(); if (!text) return;
+  const { error } = await sb.from('mom_week').insert({ week: viewWk, kind: f.dataset.k, text });
+  if (error) { flash('Could not add that'); return; }
+  mwAdding = null; reload();
+});
+
+// ---------- Journal (mom and dad) ----------
+const J_PROMPTS = ['How are you feeling about all of it today?', 'What do you want to remember about this week?', 'What surprised you lately?', 'What are you most looking forward to?', "What's been hard?", 'What do you hope this baby gets from you?', 'What made you laugh this week?'];
+const J_SHARE = { me: 'Private', parents: 'Just you two', crew: 'Shared with the crew' };
+function renderJournal(){
+  const rel = myRel(), isParent = rel === 'mom' || rel === 'partner', sec = $('#journalSec');
+  sec.hidden = !isParent && !journal.length; if (sec.hidden) return;
+  const mom = (S && S.mom) || 'Mom', dad = (S && S.partner) || 'Dad', other = rel === 'mom' ? dad : mom;
+  $('#jSub').textContent = isParent ? 'Write for yourself. Each entry stays private unless you choose to share it with ' + other + ' or the whole crew.' : 'Entries ' + mom + ' and ' + dad + ' chose to share.';
+  $('#jForm').hidden = !isParent;
+  $('#j-share-parents').textContent = 'Me and ' + other;
+  if (!$('#j-day').value) $('#j-day').value = ymd(now());
+  $('#jPrompt').textContent = J_PROMPTS[Math.floor(now() / DAY) % J_PROMPTS.length];
+  const lmp = S && S.due ? pd(S.due) - 280 * DAY : null;
+  const list = [...journal].sort((a, b) => String(b.day).localeCompare(String(a.day)) || String(b.created_at).localeCompare(String(a.created_at)));
+  $('#jList').innerHTML = list.length ? list.map(j => {
+    const mine = j.email === me, wk = lmp ? Math.max(0, Math.floor((pd(j.day) - lmp) / (7 * DAY))) : null;
+    const tag = isParent ? `<span class="tag">${esc(mine || j.share !== 'parents' ? J_SHARE[j.share] : 'Shared with you')}</span>` : '';
+    return `<li><div class="jm"><span>${esc(fmt(pd(j.day), {weekday:'short', month:'long', day:'numeric'}))}${wk !== null && !(S && S.born) ? ' · week ' + wk : ''}</span><span>${esc(who(j.email))}</span>${tag}${mine ? `<button class="link jdel" data-id="${esc(j.id)}">Delete</button>` : ''}</div><p class="jb">${esc(j.body)}</p></li>`;
+  }).join('') : '<li class="empty">Nothing written yet.</li>';
+}
+$('#jForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('#j-body').value.trim(); if (!body) return;
+  const b = $('#jForm .btn'); busy(b, true);
+  const { error } = await sb.from('journal').insert({ body, day: $('#j-day').value, share: $('#j-share').value });
+  busy(b, false);
+  if (error) { flash('Could not save that'); return; }
+  $('#j-body').value = ''; $('#j-share').value = 'me'; flash('Saved'); reload();
+});
+$('#jList').addEventListener('click', async e => {
+  const b = e.target.closest('.jdel'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to delete'; return; }
+  const { error } = await sb.from('journal').delete().eq('id', b.dataset.id);
+  if (error) flash('Could not delete'); else reload();
+});
 
 // ---------- Baby's firsts ----------
 function renderFirsts(){
