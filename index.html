@@ -304,7 +304,7 @@ main#app{position:relative;z-index:1;padding-bottom:calc(84px + env(safe-area-in
 .toggles label{display:flex;gap:12px;align-items:center;font-weight:400;font-size:16px;min-height:40px;margin:0;cursor:pointer}
 .toggles input{flex:none;width:22px;height:22px;min-height:0;accent-color:var(--rose)}
 .toggles input:disabled+span{color:var(--soft)}
-.toggles .emode{flex-wrap:wrap;gap:6px 12px;cursor:default}.toggles .emode select{width:auto;min-height:40px;padding:6px 36px 6px 12px;font-size:15px;background-position:right 12px center}
+.toggles .prefrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 0}.toggles .plabel{font-size:16px;flex:1 1 200px}.toggles .psel{display:flex;flex-wrap:wrap;gap:6px 8px}.toggles .psel select{width:auto;min-height:40px;padding:6px 36px 6px 12px;font-size:15px;background-position:right 12px center}.toggles .psel select:disabled{opacity:.5}
 a.nextup{color:inherit;text-decoration:none}
 .tlbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px}.wkpick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--soft)}.wkpick select{width:auto;min-width:96px}
 .firsts{margin-top:44px}.firsts h2{margin:0}.firstform{margin:14px 0}.firstform.addrow{grid-template-columns:minmax(0,1fr) 180px}.firstform .btn{grid-column:1/-1;justify-self:start;padding:0 28px}
@@ -640,16 +640,13 @@ body:has(#scr-music:not([hidden])){background:#262a26}
   <div class="card" id="notifCard"><h3>Notifications</h3>
     <p class="note" id="pushState" style="margin:0 0 10px"></p>
     <p style="margin:0 0 14px"><button class="btn" id="pushBtn" hidden>Turn on notifications on this phone</button> <button class="link" id="pushOff" hidden>Turn off on this phone</button></p>
-    <fieldset class="toggles" id="myPrefs"><legend>Send me a notification for</legend>
-      <label><input type="checkbox" data-pref="updates"><span>New posts and updates</span></label>
-      <label><input type="checkbox" data-pref="photos"><span>New bump photos</span></label>
-      <label><input type="checkbox" data-pref="appts"><span>Appointment reminders, the day before</span></label>
-      <label><input type="checkbox" data-pref="weekly"><span>A new week starting</span></label>
+    <fieldset class="toggles" id="myPrefs"><legend>What you get, and how</legend>
+      <div class="prefrow"><span class="plabel">New posts and updates</span><span class="psel"><select data-pref="updates_how" aria-label="New posts: how"><option value="push">Phone</option><option value="email">Email</option><option value="both">Phone + email</option><option value="off">Off</option></select><select data-pref="updates_when" aria-label="New posts: when"><option value="now">Right away</option><option value="daily">Daily, 8pm</option><option value="weekly">Weekly</option></select></span></div>
+      <div class="prefrow"><span class="plabel">New bump photos</span><span class="psel"><select data-pref="photos_how" aria-label="New photos: how"><option value="push">Phone</option><option value="email">Email</option><option value="both">Phone + email</option><option value="off">Off</option></select><select data-pref="photos_when" aria-label="New photos: when"><option value="now">Right away</option><option value="daily">Daily, 8pm</option><option value="weekly">Weekly</option></select></span></div>
+      <div class="prefrow"><span class="plabel">Appointment reminders (the day before)</span><span class="psel"><select data-pref="appts_how" aria-label="Appointment reminders: how"><option value="push">Phone</option><option value="email">Email</option><option value="both">Phone + email</option><option value="off">Off</option></select></span></div>
+      <div class="prefrow"><span class="plabel">A new week starting</span><span class="psel"><select data-pref="weekly_how" aria-label="New week: how"><option value="push">Phone</option><option value="email">Email</option><option value="both">Phone + email</option><option value="off">Off</option></select></span></div>
     </fieldset>
-    <fieldset class="toggles" id="myEmail"><legend>Email</legend>
-      <label><input type="checkbox" data-pref="email_weekly"><span>A weekly email when each new week starts</span></label>
-      <label class="emode"><span>Email me the notifications above</span><select id="emailMode" aria-label="Email me the notifications above"><option value="off">No thanks</option><option value="instant">Right away, one at a time</option><option value="daily">Once a day, in one evening email</option></select></label>
-    </fieldset>
+    <p class="note" style="margin:0">Roundups gather everything into one message: daily at 8pm, weekly on the morning a new week starts.</p>
     <p style="margin:6px 0 0"><button type="button" class="link" id="pushTest">Send me a test notification</button></p>
     <fieldset class="toggles" id="famRules" hidden><legend>What family &amp; friends can get</legend>
       <p class="note" style="margin:0 0 6px">Admins only.</p>

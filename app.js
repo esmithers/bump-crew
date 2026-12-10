@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v24';
+const APP_VER = 'bump-crew-v25';
 // The app lives at babylax.app. Older addresses forward there.
 if (/(\.pages\.dev|\.netlify\.app)$/.test(location.hostname) && !/^[0-9a-f]+\./.test(location.hostname)) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
 'use strict';
@@ -1116,11 +1116,17 @@ async function vapidKey(){
   return VAPID;
 }
 async function currentSub(){ try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; } }
-async function renderNotif(){
+const PREF_DEF = { updates_how: 'push', updates_when: 'now', photos_how: 'push', photos_when: 'now', appts_how: 'push', weekly_how: 'both' };
+function paintPrefs(){
   const p = myPrefs || {};
-  const DEF = { email_instant: false };
-  $('#emailMode').value = p.email_daily ? 'daily' : p.email_instant ? 'instant' : 'off';
-  document.querySelectorAll('#myPrefs input, #myEmail input').forEach(c => { const v = p[c.dataset.pref]; c.checked = v === undefined || v === null ? DEF[c.dataset.pref] !== false : v !== false; });
+  document.querySelectorAll('#myPrefs select[data-pref]').forEach(s => { s.value = p[s.dataset.pref] || PREF_DEF[s.dataset.pref]; });
+  syncPrefDisabled();
+}
+function syncPrefDisabled(){
+  document.querySelectorAll('#myPrefs select[data-pref$="_when"]').forEach(w => { const h = document.querySelector('#myPrefs select[data-pref="' + w.dataset.pref.replace('_when', '_how') + '"]'); w.disabled = !!h && h.value === 'off'; });
+}
+async function renderNotif(){
+  paintPrefs();
   $('#famRules').hidden = !isAdmin();
   const state = $('#pushState'), on = $('#pushBtn'), off = $('#pushOff');
   on.hidden = off.hidden = true;
@@ -1159,21 +1165,15 @@ $('#pushTest').addEventListener('click', async () => {
   } catch (e) { flash('Could not send a test'); }
   b.disabled = false; b.textContent = 'Send me a test notification';
 });
-const prefChange = async e => {
-  const c = e.target; if (!c.dataset.pref) return;
-  if (viewMember()) { c.checked = !c.checked; flash("You're previewing, so nothing was saved."); return; }
-  const row = { email: me, ...(myPrefs || {}), [c.dataset.pref]: c.checked };
+$('#myPrefs').addEventListener('change', async e => {
+  const s = e.target; if (!s.dataset || !s.dataset.pref) return;
+  const was = (myPrefs && myPrefs[s.dataset.pref]) || PREF_DEF[s.dataset.pref];
+  if (viewMember()) { s.value = was; syncPrefDisabled(); flash("You're previewing, so nothing was saved."); return; }
+  syncPrefDisabled();
+  const row = { email: me, ...(myPrefs || {}), [s.dataset.pref]: s.value };
   const { error } = await sb.from('notif_prefs').upsert(row);
-  if (error) { flash('Could not save'); c.checked = !c.checked; } else { myPrefs = row; flash('Saved'); }
-};
-$('#myPrefs').addEventListener('change', prefChange);
-$('#myEmail').addEventListener('change', prefChange);
-$('#emailMode').addEventListener('change', async e => {
-  const sel = e.target, was = myPrefs ? (myPrefs.email_daily ? 'daily' : myPrefs.email_instant ? 'instant' : 'off') : 'off';
-  if (viewMember()) { sel.value = was; flash("You're previewing, so nothing was saved."); return; }
-  const row = { email: me, ...(myPrefs || {}), email_instant: sel.value === 'instant', email_daily: sel.value === 'daily' };
-  const { error } = await sb.from('notif_prefs').upsert(row);
-  if (error) { flash('Could not save'); sel.value = was; } else { myPrefs = row; flash('Saved'); }
+  if (error) { s.value = was; flash('Could not save'); } else { myPrefs = row; flash('Saved'); }
+  syncPrefDisabled();
 });
 $('#famRules').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset.fam) return;

@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-n', date: '2026-12-09', title: 'Choose how each notification reaches you',
+    items: ['For each kind of notification in the Crew tab, pick phone, email, both or off.', 'For posts and photos, you can also pick right away, a daily roundup at 8pm, or a weekly roundup.'] },
   { id: '2026-12-09-m', date: '2026-12-09', title: 'A daily email, and the full list of updates',
     items: ['New email choice in the Crew tab: get each notification right away, or all of the day\u2019s notifications in one email each evening.', 'Every update to Bump Crew is listed here. Tap "See all updates" at the bottom to see them all.'] },
   { id: '2026-12-09-l', date: '2026-12-09', title: 'Email updates',
