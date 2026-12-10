@@ -1,5 +1,14 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-09-t', date: '2026-12-09', title: 'Watch the bump grow, and help when the baby comes',
+    items: [
+      'Photos has a flipbook now. Once there are two weeks of bump photos, tap Play and watch the bump grow, week by week.',
+      'New Help list under Lists: sign up to bring dinner, pick up groceries, walk Duncan, help around the house, or visit in the first weeks home. Days count from the day the baby arrives, and they shift by themselves when it happens.',
+      'Updates puts what\u2019s coming up first, and the post box stays out of the way until you tap it.',
+      'Laura\u2019s \u201cThis week\u201d card is shorter: empty categories wait in one row until she adds to them.',
+      'Messages like \u201cSaved\u201d now pop up on whatever tab you\u2019re on.',
+      'The tour now points at exactly what it\u2019s talking about. Take it again from the Crew tab.'
+    ] },
   { id: '2026-12-09-s', date: '2026-12-09', title: 'No more doubles',
     items: ['Adding a song or book that\u2019s already on the list? Bump Crew tells you where it already is instead of adding it twice. Any doubles already in the soundtrack now show up just once.'] },
   { id: '2026-12-09-r', date: '2026-12-09', title: 'Hear back on your ideas',

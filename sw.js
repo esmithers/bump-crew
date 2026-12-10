@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. Always tries the network first so updates show up right away.
 // Data from Supabase is never cached here.
-const CACHE = 'bump-crew-v32';
+const CACHE = 'bump-crew-v33';
 const SHELL = ['./', 'index.html', 'app.js', 'fun.js', 'news.js', 'dev.js', 'chi.js', 'tour.js', 'config.js', 'vendor/supabase.js', 'vendor/fonts.css', 'vendor/fonts/caveat-14ecf1.woff2', 'vendor/fonts/im-fell-english-89041f.woff2', 'vendor/fonts/im-fell-english-40cc5d.woff2', 'vendor/fonts/nunito-798ec6.woff2', 'vendor/fonts/nunito-sans-2a8836.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
