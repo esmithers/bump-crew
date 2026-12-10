@@ -41,17 +41,17 @@ Deno.serve(async (req) => {
   if (req.method === 'GET') {
     const code = url.searchParams.get('code'), state = url.searchParams.get('state');
     const back = (q: string) => Response.redirect(`${SITE}/?spotify=${q}#crew`, 302);
-    if (!code || !state) return back('cancelled');
+    if (!code || !state) { console.error('spotify callback without code', url.searchParams.get('error')); return back('cancelled'); }
     const { data: st } = await db.from('spotify_state').select('*').eq('id', 1).maybeSingle();
-    if (!st || st.oauth_state !== state || Date.now() - Date.parse(st.oauth_state_at) > 15 * 60 * 1000) return back('expired');
+    if (!st || st.oauth_state !== state || Date.now() - Date.parse(st.oauth_state_at) > 15 * 60 * 1000) { console.error('spotify state mismatch'); return back('expired'); }
     const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { Authorization: basic(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: SELF }) });
     const j = await r.json();
-    if (!j.refresh_token) return back('failed');
+    if (!j.refresh_token) { console.error('spotify token exchange failed', r.status, JSON.stringify(j)); return back('failed'); }
     let playlist = st.playlist_id;
     if (!playlist) {
       const p = await fetch('https://api.spotify.com/v1/me/playlists', { method: 'POST', headers: { Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Baby Lax Bump Crew', description: 'A song for every week, plus the crew’s picks.', public: false }) });
       const pj = await p.json();
-      if (!pj.id) return back('noplaylist');
+      if (!pj.id) { console.error('spotify playlist create failed', p.status, JSON.stringify(pj)); return back('noplaylist'); }
       playlist = pj.id;
       await db.from('settings').update({ playlist_url: pj.external_urls?.spotify || `https://open.spotify.com/playlist/${pj.id}` }).eq('id', 1);
     }
