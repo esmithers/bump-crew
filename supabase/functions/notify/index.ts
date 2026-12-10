@@ -9,7 +9,21 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
-webpush.setVapidDetails(env('VAPID_SUBJECT') || 'mailto:you@example.com', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+
+// Keys live in the locked push_config table. The first call makes them, so nobody copies secrets by hand.
+async function config() {
+  const { data } = await sb.from('push_config').select('*').eq('id', 1).maybeSingle();
+  let c = data || { id: 1 };
+  if (!c.vapid_public || !c.vapid_private) {
+    const k = webpush.generateVAPIDKeys();
+    await sb.from('push_config').upsert({ id: 1, vapid_public: k.publicKey, vapid_private: k.privateKey });
+    const again = await sb.from('push_config').select('*').eq('id', 1).maybeSingle();
+    c = again.data || { ...c, vapid_public: k.publicKey, vapid_private: k.privateKey };
+  }
+  webpush.setVapidDetails('mailto:hello@babylax.app', c.vapid_public, c.vapid_private);
+  return c;
+}
+const SITE = 'https://babylax.app', ORIGINS = [SITE, 'https://babylax.pages.dev'];
 const TZ = env('BUMP_TIMEZONE') || 'America/Chicago';
 
 const FOOD = ['poppy seed','sesame seed','lentil','blueberry','raspberry','cherry','kumquat','fig','lime','lemon','nectarine','apple','avocado','pear','bell pepper','mango','banana','carrot','spaghetti squash','grapefruit','ear of corn','cauliflower','head of lettuce','rutabaga','eggplant','butternut squash','cabbage','coconut','jicama','pineapple','cantaloupe','honeydew','romaine head','bunch of chard','leek','mini watermelon','small pumpkin'];
@@ -66,8 +80,14 @@ async function send(emails: string[], msg: { title: string; body: string; url: s
 }
 
 Deno.serve(async req => {
-  if (!env('NOTIFY_SECRET') || req.headers.get('x-bump-secret') !== env('NOTIFY_SECRET')) return new Response('unauthorized', { status: 401 });
+  const o = req.headers.get('Origin') || '';
+  const cors = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : SITE, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const body = await req.json().catch(() => ({}));
+  const cfg = await config();
+  // The app asks for the public key (safe to share) when someone turns notifications on.
+  if (body.type === 'vapid') return new Response(JSON.stringify({ key: cfg.vapid_public }), { headers: { ...cors, 'content-type': 'application/json' } });
+  if (!cfg.notify_secret || req.headers.get('x-bump-secret') !== cfg.notify_secret) return new Response('unauthorized', { status: 401 });
   const { members, prefs, settings } = await load();
   const name = (email: string) => members.find(m => m.email === email)?.display_name || email.split('@')[0];
   let sent = 0;
