@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     if (!j.refresh_token) return back('failed');
     let playlist = st.playlist_id;
     if (!playlist) {
-      const p = await fetch('https://api.spotify.com/v1/me/playlists', { method: 'POST', headers: { Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Bump Crew Soundtrack', description: 'A song for every week, plus the crew’s picks.', public: false }) });
+      const p = await fetch('https://api.spotify.com/v1/me/playlists', { method: 'POST', headers: { Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Baby Lax Bump Crew', description: 'A song for every week, plus the crew’s picks.', public: false }) });
       const pj = await p.json();
       if (!pj.id) return back('noplaylist');
       playlist = pj.id;
