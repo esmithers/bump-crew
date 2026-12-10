@@ -294,9 +294,16 @@ function renderBadges(g){
 function renderSoundtrack(g){
   const last = Math.min(Math.max(curWeek(g), 4), 42), list = [];
   for (let w = 4; w <= last; w++) { if (FUN.songs[w]) list.push([w, FUN.songs[w]]); if (FUN.songs[w] && FUN.songs[w].bonus) list.push([w, FUN.songs[w].bonus]); if (FUN.becky && FUN.becky[w]) list.push([w, {...FUN.becky[w], who:'auntie'}]); picks.filter(p => p.week === w && p.kind !== 'book').forEach(p => list.push([w, {t:p.title, a:p.artist, by: who(p.email), id: p.id, own: p.email === me || isAdmin()}])); }
-  $('#tracks').innerHTML = list.map(([w, x]) => `<li>${x.own ? `<button type="button" class="rmtrack" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button>` : ''}<a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
+  $('#tracks').innerHTML = [...list].reverse().map(([w, x]) => `<li>${x.own ? `<button type="button" class="rmtrack" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button>` : ''}<a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`).join('');
+  const row = ([w, x]) => `<li><a href="${spotify(x)}" target="_blank" rel="noopener"><span class="wn">${w}</span><span class="tt">${esc(x.t)}<span class="ar">${esc(x.a)}${x.by ? ' · ' + esc(x.by === 'You' ? 'your pick' : x.by + "'s pick") : x.who === 'auntie' ? ' · ' + esc(FUN.auntieLabel) : ''}</span></span></a></li>`;
+  const now = list.filter(([w]) => w === last);
+  $('#nowTitle').textContent = S && S.born ? 'The soundtrack' : 'Week ' + last + "'s songs";
+  $('#nowSub').textContent = list.length + ' songs in the full soundtrack so far.';
+  $('#tracksNow').innerHTML = now.map(row).join('');
+  $('#allSongsBtn').textContent = 'Full soundtrack (' + list.length + ') ›';
   const nx = FUN.songs[last + 1];
-  if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
+  if (nx && !(S && S.born)) $('#tracksNow').insertAdjacentHTML('beforeend', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
+  if (nx && !(S && S.born)) $('#tracks').insertAdjacentHTML('afterbegin', `<li class="soon"><a href="${spotify(nx)}" target="_blank" rel="noopener"><span class="wn">${last + 1}</span><span class="tt">Next week: ${esc(nx.t)}<span class="ar">${esc(nx.a)}</span></span></a></li>`);
   $('#copyList').dataset.text = list.map(([w, x]) => `Week ${w}: ${x.t} - ${x.a}`).join('\n');
   renderPlaylistInvite(); syncSpotify(list.map(([w, x]) => ({ t: x.t, a: x.a })));
 }
@@ -679,7 +686,7 @@ $('#crew').addEventListener('click', async e => {
 });
 
 // ---------- Tabs ----------
-const TABS = ['home','stats','updates','photos','lists','crew','ideas'];
+const TABS = ['home','stats','updates','photos','lists','crew','ideas','music'];
 const curTab = () => { const t = location.hash.slice(1); return TABS.includes(t) ? t : 'home'; };
 let lastTab = null;
 function route(){

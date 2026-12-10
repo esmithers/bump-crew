@@ -349,6 +349,9 @@ a.nextup{color:inherit;text-decoration:none}
 .tracks li{position:relative}.tracks .rmtrack{position:absolute;top:6px;right:8px;border:0;background:none;color:#eceee9;opacity:.6;font-size:18px;line-height:1;cursor:pointer;padding:4px}
 .plinv{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 0 0}.plinv .btn{background:#1db954;color:#0b2a17}.plinv .note{color:inherit;opacity:.8}
 .plreqs{margin:0 0 14px;padding-left:20px}.plreqs li{margin:2px 0}
+.tabbar .deskonly{display:none}
+#scr-music .ptitle{color:#eceee9}
+body:has(#scr-music:not([hidden])){background:#262a26}
 /* Laptop and desktop */
 #scr-updates .pagehead .wrap,#scr-crew .pagehead .wrap{max-width:780px}
 #scr-lists .pagehead .wrap{max-width:860px}
@@ -358,6 +361,7 @@ a.nextup{color:inherit;text-decoration:none}
   .tabbar a:hover{background:var(--lilac);color:var(--ink)}
   .tabbar a[aria-current=page]{background:var(--lilac)}
   .tabbar svg{width:20px;height:20px}
+  .tabbar .deskonly{display:grid}
   .tabbar .dot{top:7px;left:30px}
   main#app{padding-top:57px;padding-bottom:24px}
   #weekSec .cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"sup pet" "num chi";align-items:stretch}
@@ -485,7 +489,15 @@ a.nextup{color:inherit;text-decoration:none}
 </div></div></section>
 
 <section class="band" id="musicSec" hidden style="background:#262a26;color:#eceee9"><div class="wrap">
-  <h2>The Bump Crew soundtrack</h2><p class="sub" style="color:inherit;opacity:.75">A song for every week so far, plus everyone's picks.</p>
+  <h2 id="nowTitle">This week's songs</h2><p class="sub" style="color:inherit;opacity:.75" id="nowSub"></p>
+  <ol class="tracks" id="tracksNow"></ol>
+  <p style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><a class="btn" href="#music" style="display:inline-flex;align-items:center;text-decoration:none;background:#c3a468;color:#262a26" id="allSongsBtn">Full soundtrack ›</a></p>
+</div></section>
+</section>
+
+<section class="screen" id="scr-music" hidden>
+<section class="band" id="musicFull" style="background:#262a26;color:#eceee9;min-height:100svh"><div class="wrap">
+  <h2 class="ptitle" style="margin:0 0 4px">The Bump Crew soundtrack</h2><p class="sub" style="color:inherit;opacity:.75">A song for every week so far, plus everyone's picks.</p>
   <ol class="tracks" id="tracks"></ol>
   <form class="trackform" id="trackForm"><p class="tfh">Add a song to the soundtrack</p><div class="tfrow"><div><label for="tr-title">Song</label><input id="tr-title" maxlength="100" required autocomplete="off" placeholder="Mr. Brightside"></div><div><label for="tr-artist">Artist</label><input id="tr-artist" maxlength="100" required autocomplete="off" placeholder="The Killers"></div><button class="btn">Add it</button></div></form>
   <p class="plinv" id="plInvWrap" hidden><button type="button" class="btn" id="plInvBtn">Invite me to the playlist</button><span class="note" id="plInvNote"></span></p>
@@ -687,7 +699,7 @@ a.nextup{color:inherit;text-decoration:none}
   <ul class="items ideas" id="ideaList"></ul>
 </div></div>
 </section>
-<nav class="tabbar" id="tabbar" aria-label="Sections"><a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20h15"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg><span>Stats</span></a><a href="#updates" data-tab="updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Updates</span><i class="dot" id="updDot" hidden></i></a><a href="#photos" data-tab="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8.5 8"/></svg><span>Photos</span></a><a href="#lists" data-tab="lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m4 6.5 1.3 1.3L7.8 5.2M4 12l1.3 1.3 2.5-2.6M4 17.5l1.3 1.3 2.5-2.6"/></svg><span>Lists</span></a><a href="#crew" data-tab="crew"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.5-.3 4.4 1.2 5 4.1"/></svg><span>Crew</span></a><a href="#ideas" data-tab="ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Ideas</span><i class="dot" id="ideaDot" hidden></i></a></nav>
+<nav class="tabbar" id="tabbar" aria-label="Sections"><a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 20h15"/><path d="M7 20v-7M12 20V6M17 20v-10"/></svg><span>Stats</span></a><a href="#updates" data-tab="updates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Updates</span><i class="dot" id="updDot" hidden></i></a><a href="#photos" data-tab="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8.5 8"/></svg><span>Photos</span></a><a href="#lists" data-tab="lists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m4 6.5 1.3 1.3L7.8 5.2M4 12l1.3 1.3 2.5-2.6M4 17.5l1.3 1.3 2.5-2.6"/></svg><span>Lists</span></a><a href="#music" data-tab="music" class="deskonly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></a><a href="#crew" data-tab="crew"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.5-.3 4.4 1.2 5 4.1"/></svg><span>Crew</span></a><a href="#ideas" data-tab="ideas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span>Ideas</span><i class="dot" id="ideaDot" hidden></i></a></nav>
 </main>
 
 <script src="config.js"></script>
