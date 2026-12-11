@@ -246,6 +246,10 @@ main#app{position:relative;z-index:1;padding-bottom:calc(84px + env(safe-area-in
 .kicker{margin:0 0 6px;font:700 13px 'Nunito Sans',sans-serif;letter-spacing:.02em;color:var(--soft)}
 .homehead{position:relative;overflow:hidden;padding:clamp(24px,4vw,48px) max(5vw,16px) 120px;background:linear-gradient(180deg,var(--card) 0%,var(--bg) 100%)}
 .forest{position:absolute;left:0;right:0;bottom:0;width:100%;height:150px;pointer-events:none}
+.forest .wire{fill:none;stroke:var(--ink);stroke-opacity:.35;stroke-width:.8}
+.forest .far{opacity:.6}
+.forest .bulb{animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.4}}
 .hh{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
 .homehead h1{font-size:clamp(38px,6vw,60px)}
 .homehead h1 .amp{font-family:var(--hand);font-size:.85em;color:var(--sun)}

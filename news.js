@@ -1,5 +1,7 @@
 // What's new in Bump Crew. Newest first. Add an entry each time something ships.
 window.BUMP_NEWS = [
+  { id: '2026-12-11-a', date: '2026-12-11', title: 'The woods are lit',
+    items: ['The trees at the top of Home are strung with twinkly lights for the holidays, with a star on the tallest one. They come down after January 6.'] },
   { id: '2026-12-10-a', date: '2026-12-10', title: 'Baby Lax\u2019s crew, with faces',
     items: [
       'The Crew tab is now a wall of faces: everyone who loved this baby first, with their own round photo.',

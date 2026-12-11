@@ -1,5 +1,5 @@
 // Must match the CACHE name in sw.js; both change with every release.
-const APP_VER = 'bump-crew-v34';
+const APP_VER = 'bump-crew-v35';
 // The app lives at babylax.app. Older addresses forward there.
 // Branch previews (like fable.babylax.pages.dev) stay put so they can be tried out.
 if ((location.hostname === 'babylax.pages.dev' || /\.netlify\.app$/.test(location.hostname))) location.replace('https://babylax.app' + location.pathname + location.search + location.hash);
@@ -942,25 +942,67 @@ function renderUnread(){
 }
 
 // ---------- Header: forest + couple photo ----------
+// Seasonal touches for the header woods. Each season has a date window (month*100+day, inclusive; a window may wrap past New Year).
+// Try one any day with ?season=<id> in the address, or ?season=none to turn them off.
+const SEASONS = [
+  { id: 'lights', from: 1127, to: 106 } // string lights, from the day after Thanksgiving through Twelfth Night
+];
+function season(d = new Date()){
+  const q = new URLSearchParams(location.search).get('season');
+  if (q) return SEASONS.find(x => x.id === q) || null;
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  return SEASONS.find(x => x.from <= x.to ? md >= x.from && md <= x.to : md >= x.from || md <= x.to) || null;
+}
+// A strand of bulbs draped across one tier of a tree. Apex at (x, top), base corners at x ± wd/2 on bot.
+function garland(x, top, bot, wd, r, rnd, glow){
+  const at = f => [top + f * (bot - top), f * wd / 2];
+  const f1 = .55 + rnd() * .2, f2 = .7 + rnd() * .2, flip = rnd() < .5 ? -1 : 1;
+  const [y1, h1] = at(f1), [y2, h2] = at(f2);
+  const ax = x + flip * -h1 * .9, ay = y1, bx = x + flip * h2 * .9, by = y2;
+  const cx = (ax + bx) / 2, cy = Math.max(ay, by) + (bot - top) * .12;
+  const pt = t => [(1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by];
+  const n = Math.max(3, Math.round(Math.hypot(bx - ax, by - ay) / (r * 4.2)));
+  const cols = ['#ffcf5a', '#ff5f5f', '#5fc9ff', '#7fdc7a', '#ff9bd0', '#ffcf5a'];
+  let wire = `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" class="wire"/>`, b = '';
+  for (let i = 0; i < n; i++) {
+    const [px, py] = pt((i + .5) / n), c = cols[Math.floor(rnd() * cols.length)];
+    const delay = (-rnd() * 3).toFixed(2), dur = (2.2 + rnd() * 1.8).toFixed(2);
+    b += `<g class="bulb" style="animation-delay:${delay}s;animation-duration:${dur}s">` + (glow ? `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(r * 2.6).toFixed(1)}" fill="${c}" opacity=".2"/>` : '') + `<circle cx="${px.toFixed(1)}" cy="${(py + r * .5).toFixed(1)}" r="${r}" fill="${c}"/></g>`;
+  }
+  return wire + b;
+}
 function drawForest(){
   const svg = $('#forest'), W2 = svg.clientWidth, H2 = svg.clientHeight; if (!W2) return;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const layers = [[.16, 70, 34], [.26, 96, 46], [.42, 122, 60]];
   let h = '<defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".9"/></linearGradient></defs>';
+  const sea = season(), lit = sea && sea.id === 'lights';
+  // The lights use their own random stream, so the trees stay put whether or not they're decorated.
+  let seed2 = 11; const rnd2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
+  let star = null;
   layers.forEach(([op, maxH, gap], li) => {
-    let x = -10 - rnd() * gap, d = '';
+    let x = -10 - rnd() * gap, d = '', deco = '';
     while (x < W2 + 20) {
       const th = maxH * (.55 + rnd() * .45), tw = th * (.42 + rnd() * .12), base = H2 - li * 6;
       for (let t = 0; t < 3; t++) {
         const top = base - th + t * th * .22, bot = base - th * (.5 - t * .25), wd = tw * (.55 + t * .25);
         d += `M${(x).toFixed(1)} ${top.toFixed(1)}L${(x + wd / 2).toFixed(1)} ${bot.toFixed(1)}L${(x - wd / 2).toFixed(1)} ${bot.toFixed(1)}Z`;
+        if (lit && li > 0) deco += garland(x, top, bot, wd, li === 2 ? 2.3 : 1.6, rnd2, li === 2);
       }
+      if (lit && li === 2 && x > W2 * .5 && x < W2 - 20 && (!star || th > star[2])) star = [x, base - th, th];
       d += `M${(x - 2).toFixed(1)} ${base}h4v-${(th * .14).toFixed(1)}h-4Z`;
       x += gap * (.6 + rnd() * .8);
     }
     h += `<path d="${d}" fill="var(--rose)" fill-opacity="${op}"/>`;
+    if (deco) h += `<g class="lights${li < 2 ? ' far' : ''}">${deco}</g>`;
     if (li < 2) h += `<rect x="0" y="${H2 * .35}" width="${W2}" height="${H2 * .65}" fill="url(#mist)" opacity=".55"/>`;
   });
+  // A star on the tallest tree up front.
+  if (star) {
+    const [sx, sy] = star, R = 7, pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * .45 : R; pts.push(`${(sx + rr * Math.cos(a)).toFixed(1)},${(sy - 2 + rr * Math.sin(a)).toFixed(1)}`); }
+    h += `<g class="lights"><circle cx="${sx.toFixed(1)}" cy="${(sy - 2).toFixed(1)}" r="${R * 2}" fill="#ffcf5a" opacity=".22"/><polygon points="${pts.join(' ')}" fill="#ffcf5a"/></g>`;
+  }
   // The fur siblings, sitting at the edge of the woods.
   const pets = petList();
   if (pets.length) {
